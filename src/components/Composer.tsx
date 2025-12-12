@@ -65,8 +65,11 @@ export function Composer({
       newText = newText.charAt(0).toUpperCase();
     }
 
-    // Auto-capitalize after a period
+    // Auto-capitalize and space after a period
     newText = newText.replace(/\.\s*(\w)/g, (match, p1) => `. ${p1.toUpperCase()}`);
+    
+    // Auto-space after a period if followed by a non-space
+    newText = newText.replace(/\.(?!\s|$)/g, '. ');
 
     // Auto-space after a comma
     newText = newText.replace(/,(?!\s)/g, ', ');
