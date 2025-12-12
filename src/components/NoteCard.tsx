@@ -33,6 +33,7 @@ const LinkifiedText = ({ text }: { text: string }) => {
   return (
     <>
       {parts.map((part, i) => {
+        if (!part) return null;
         if (part.match(urlRegex)) {
           const href = part.startsWith('www.') ? `https:// ${part}` : part;
           return (
