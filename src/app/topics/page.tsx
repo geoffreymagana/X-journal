@@ -32,14 +32,14 @@ export default function TopicsPage() {
       <main className="max-w-xl mx-auto px-4 py-6">
         <div className="flex items-center gap-2 mb-6">
             <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-9 w-9">
-              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+                <ArrowLeft className="w-5 h-5 text-muted-foreground" />
             </Button>
             <MessageSquarePlus className="w-6 h-6 text-foreground" />
             <h1 className="text-2xl font-bold text-foreground">Topics</h1>
         </div>
 
         {sortedTopics.length > 0 ? (
-          <div className="space-y-2">
+          <div className="space-y-4">
             {sortedTopics.map(topic => (
               <Link href={`/topics/${topic}`} key={topic}>
                 <div className="bg-card px-6 py-4 rounded-lg card-shadow hover:card-shadow-hover transition-shadow flex items-center gap-3">
@@ -50,6 +50,7 @@ export default function TopicsPage() {
             ))}
           </div>
         ) : (
+
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <MessageSquarePlus className="w-8 h-8 text-muted-foreground" />
