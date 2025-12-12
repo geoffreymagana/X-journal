@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCallback, useState, useMemo } from 'react';
@@ -7,6 +8,7 @@ import { useLocalStorage } from './use-local-storage';
 import { useToast } from './use-toast';
 
 const extractTopics = (text: string): string[] => {
+  if (!text) return [];
   const regex = /([#@])(\w+)/g;
   const matches = text.match(regex);
   if (!matches) return [];
@@ -43,13 +45,13 @@ export function useNotes() {
   }
 
 
-  const addNote = useCallback((text: string, mediaUrl?: string, repostOfId?: string, isGhost?: boolean) => {
+  const addNote = useCallback((text: string, mediaUrls?: string[], repostOfId?: string, isGhost?: boolean) => {
     const newNote: Note = {
       id: uuidv4(),
       text,
       createdAt: new Date().toISOString(),
       pinned: false,
-      mediaUrl,
+      mediaUrls,
       repostOfId,
       bookmarked: false,
       topics: extractTopics(text),
@@ -58,10 +60,10 @@ export function useNotes() {
     setNotes(prevNotes => [newNote, ...prevNotes]);
   }, [setNotes]);
 
-  const updateNote = useCallback((id: string, text: string, mediaUrl?: string) => {
+  const updateNote = useCallback((id: string, text: string, mediaUrls?: string[]) => {
     setNotes(prevNotes =>
       prevNotes.map(note =>
-        note.id === id ? { ...note, text, mediaUrl, editedAt: new Date().toISOString(), topics: extractTopics(text) } : note
+        note.id === id ? { ...note, text, mediaUrls, editedAt: new Date().toISOString(), topics: extractTopics(text) } : note
       )
     );
     toast({ title: "Note updated" });
@@ -95,6 +97,7 @@ export function useNotes() {
       // Add bookmarked and topics property if it's missing
       const sanitizedNotes = newNotes.map(n => ({
         ...n, 
+        mediaUrls: n.mediaUrls || (n.mediaUrl ? [n.mediaUrl] : []),
         bookmarked: n.bookmarked || false,
         topics: n.topics || extractTopics(n.text || '')
       }));

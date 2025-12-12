@@ -5,7 +5,7 @@ export type Note = {
   createdAt: string; // ISO timestamp
   editedAt?: string; // ISO timestamp
   pinned?: boolean;
-  mediaUrl?: string;
+  mediaUrls?: string[]; // Changed from mediaUrl to mediaUrls
   repostOfId?: string;
   bookmarked?: boolean;
   topics?: string[];

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
@@ -74,13 +75,16 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
 
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && noteToRender) {
       // Reset state when modal opens
       setImageBlob(null);
       setCopied(false);
-      generateImage();
+      // Timeout to allow the modal to render before generating image
+      setTimeout(() => {
+        generateImage();
+      }, 100);
     }
-  }, [isOpen, generateImage]);
+  }, [isOpen, noteToRender, generateImage]);
 
 
   const handleDownload = () => {
@@ -132,7 +136,7 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
               </div>
             )}
-            {imageBlob && (
+            {!isGenerating && imageBlob && (
               <img
                 src={URL.createObjectURL(imageBlob)}
                 alt="Note preview"

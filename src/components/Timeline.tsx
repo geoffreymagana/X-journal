@@ -1,17 +1,19 @@
+
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Note, Profile } from '@/lib/types';
 import { NoteCard } from './NoteCard';
 import { Composer } from './Composer';
 import { FileText } from 'lucide-react';
+import { differenceInHours } from 'date-fns';
 
 interface TimelineProps {
   notes: Note[];
   profile: Profile;
   onDelete: (id: string) => void;
   onTogglePin: (id: string) => void;
-  onUpdate: (id: string, text: string, mediaUrl?: string) => void;
+  onUpdate: (id: string, text: string, mediaUrls?: string[]) => void;
   onShare: (note: Note) => void;
   onRepost: (note: Note) => void;
   onToggleBookmark: (id: string) => void;
@@ -28,18 +30,32 @@ export function Timeline({
   onToggleBookmark,
 }: TimelineProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    // Update 'now' every minute to re-evaluate ghost notes without causing too many re-renders
+    const interval = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleEdit = (id: string) => {
     setEditingId(id);
   };
 
-  const handleSave = (id: string, text: string, mediaUrl?: string) => {
-    onUpdate(id, text, mediaUrl);
+  const handleSave = (id: string, text: string, mediaUrls?: string[]) => {
+    onUpdate(id, text, mediaUrls);
     setEditingId(null);
   };
   
   const notesWithReposts = useMemo(() => {
-    return notes.map(note => {
+    // Filter out expired ghost notes
+    const visibleNotes = notes.filter(note => {
+        if (!note.isGhost) return true;
+        const hoursSinceCreation = differenceInHours(now, new Date(note.createdAt));
+        return hoursSinceCreation < 24;
+    });
+
+    return visibleNotes.map(note => {
       if (note.repostOfId) {
         const repostedNote = notes.find(n => n.id === note.repostOfId);
         // This is a shallow copy, we are creating a new object to avoid mutation
@@ -48,7 +64,7 @@ export function Timeline({
       }
       return note;
     });
-  }, [notes]);
+  }, [notes, now]);
 
   const sortedNotes = useMemo(() => {
     return [...notesWithReposts].sort((a, b) => {
@@ -83,9 +99,9 @@ export function Timeline({
           {editingId === note.id ? (
             <Composer
               profile={profile}
-              onSubmit={(text, mediaUrl) => handleSave(note.id, text, mediaUrl)}
+              onSubmit={(text, mediaUrls) => handleSave(note.id, text, mediaUrls)}
               initialText={note.text}
-              initialMediaUrl={note.mediaUrl}
+              initialMediaUrls={note.mediaUrls}
               isEditing
               onCancel={() => setEditingId(null)}
             />

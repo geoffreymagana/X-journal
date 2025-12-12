@@ -1,6 +1,7 @@
+
 'use client';
 
-import { format } from 'date-fns';
+import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
   MoreHorizontal,
   Share2,
@@ -10,6 +11,7 @@ import {
   Pencil,
   Repeat,
   Bookmark,
+  Clock,
 } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -26,15 +28,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 const LinkifiedText = ({ text }: { text: string }) => {
+  if (!text) return null;
   const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
   const topicRegex = /([#@])(\w+)/g;
-  const combinedRegex = new RegExp(`(${urlRegex.source})|(${topicRegex.source})`, 'g');
-  const parts = text.split(combinedRegex);
+  
+  const parts = text.split(topicRegex).filter(Boolean);
 
   return (
     <>
       {parts.map((part, i) => {
-        if (!part) return null;
         if (part.match(urlRegex)) {
           const href = part.startsWith('www.') ? `https:// ${part}` : part;
           return (
@@ -50,19 +52,20 @@ const LinkifiedText = ({ text }: { text: string }) => {
             </a>
           );
         }
-        if (part.match(topicRegex)) {
-          const topic = part.substring(1);
-          return (
-             <Link key={i} href={`/topics/${topic}`} onClick={(e) => e.stopPropagation()}>
-              <span className="text-primary hover:underline">{part}</span>
-            </Link>
-          )
+        if (part.match(/^([#@])(\w+)$/)) {
+           const topic = part.substring(1);
+           return (
+              <Link key={i} href={`/topics/${topic}`} onClick={(e) => e.stopPropagation()}>
+               <span className="text-primary hover:underline">{part}</span>
+             </Link>
+           )
         }
         return part;
       })}
     </>
   );
 };
+
 
 // We add repostedNote to the Note type for rendering purposes.
 type RenderableNote = Note & { repostedNote?: Note };
@@ -105,6 +108,9 @@ export function NoteCard({
     onShare &&
     onRepost &&
     onToggleBookmark;
+    
+  const timeRemaining = note.isGhost ? formatDistanceToNowStrict(new Date(note.createdAt), { addSuffix: true }).replace('in', 'disappears in') : '';
+
 
   const mainCardContent = (
     <>
@@ -189,15 +195,15 @@ export function NoteCard({
       </div>
 
       {note.text && (
-        <p className="mt-2 text-card-foreground leading-relaxed whitespace-pre-wrap break-words">
+        <p className={cn("mt-2 leading-relaxed whitespace-pre-wrap break-words", note.isGhost ? "text-muted-foreground" : "text-card-foreground")}>
           <LinkifiedText text={note.text} />
         </p>
       )}
 
-      {note.mediaUrl && (
+      {note.mediaUrls && note.mediaUrls.length > 0 && (
         <div className="mt-3" onClick={stopPropagation}>
           <Image
-            src={note.mediaUrl}
+            src={note.mediaUrls[0]}
             alt="Note media"
             width={500}
             height={500}
@@ -215,6 +221,14 @@ export function NoteCard({
           <NoteCard note={note.repostedNote} profile={profile} isEmbedded />
         </div>
       )}
+      
+      {note.isGhost && !isEmbedded && (
+        <div className="mt-3 text-xs text-muted-foreground flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5" />
+          <span>{timeRemaining}</span>
+        </div>
+      )}
+
 
       {canPerformActions && (
         <div
@@ -278,7 +292,7 @@ export function NoteCard({
         </div>
       )}
 
-      {note.editedAt && !isExportMode && (
+      {note.editedAt && !isExportMode && !note.isGhost && (
         <p className="mt-2 text-xs text-muted-foreground">
           Edited {format(new Date(note.editedAt), 'MMM d, yyyy · HH:mm')}
         </p>
@@ -290,7 +304,7 @@ export function NoteCard({
     <article
       className={cn(
         'bg-card transition-all duration-200',
-        note.isGhost && 'border-dashed border-2 border-muted-foreground text-muted-foreground',
+        note.isGhost && !isEmbedded && 'border-dashed border-2 border-muted-foreground',
         !isEmbedded && 'rounded-lg p-4',
         !isExportMode && !isEmbedded && 'card-shadow hover:card-shadow-hover',
         isExportMode && 'export-shadow',

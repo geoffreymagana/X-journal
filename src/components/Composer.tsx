@@ -15,9 +15,9 @@ const CHARACTER_LIMIT = 280;
 
 interface ComposerProps {
   profile: Profile;
-  onSubmit: (text: string, mediaUrl?: string, repostOfId?: string, isGhost?: boolean) => void;
+  onSubmit: (text: string, mediaUrls?: string[], repostOfId?: string, isGhost?: boolean) => void;
   initialText?: string;
-  initialMediaUrl?: string;
+  initialMediaUrls?: string[];
   isEditing?: boolean;
   onCancel?: () => void;
   repostOf?: Note;
@@ -28,14 +28,14 @@ export function Composer({
   profile,
   onSubmit,
   initialText = '',
-  initialMediaUrl = '',
+  initialMediaUrls = [],
   isEditing = false,
   onCancel,
   repostOf,
   onCancelRepost,
 }: ComposerProps) {
   const [text, setText] = useState(initialText);
-  const [mediaUrl, setMediaUrl] = useState(initialMediaUrl);
+  const [mediaUrls, setMediaUrls] = useState<string[]>(initialMediaUrls);
   const [isGhost, setIsGhost] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -43,8 +43,8 @@ export function Composer({
 
   useEffect(() => {
     setText(initialText);
-    setMediaUrl(initialMediaUrl);
-  }, [initialText, initialMediaUrl]);
+    setMediaUrls(initialMediaUrls);
+  }, [initialText, initialMediaUrls]);
   
   useEffect(() => {
     if (repostOf && textareaRef.current) {
@@ -60,11 +60,11 @@ export function Composer({
   }, [text]);
 
   const handleSubmit = () => {
-    if ((text.trim() || mediaUrl || repostOf) && text.length <= CHARACTER_LIMIT) {
-      onSubmit(text, mediaUrl, repostOf?.id, isGhost);
+    if ((text.trim() || mediaUrls.length > 0 || repostOf) && text.length <= CHARACTER_LIMIT) {
+      onSubmit(text, mediaUrls, repostOf?.id, isGhost);
       if (!isEditing) {
         setText('');
-        setMediaUrl('');
+        setMediaUrls([]);
         setIsGhost(false);
         onCancelRepost?.();
       }
@@ -88,15 +88,17 @@ export function Composer({
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let newText = e.target.value;
 
-    const isTyping = Math.abs(newText.length - text.length) <= 2;
+    const isTyping = newText.length > text.length && newText.length - text.length <= 2;
 
     if (isTyping) {
+      // Auto-capitalize sentences
       if (newText.length === 1 && !text) {
         newText = newText.charAt(0).toUpperCase();
       }
-      newText = newText.replace(/\.\s*(\w)/g, (match, p1) => `. ${p1.toUpperCase()}`);
-      newText = newText.replace(/\.(?!\s|$)/g, '. ');
-      newText = newText.replace(/,(?!\s)/g, ', ');
+      newText = newText.replace(/([.!?]\s+|^)(\w)/g, (match, p1, p2) => p1 + p2.toUpperCase());
+      
+      // Add space after punctuation
+      newText = newText.replace(/([.,])(?=[^\s])/g, '$1 ');
     }
     setText(newText);
   };
@@ -105,6 +107,11 @@ export function Composer({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (mediaUrls.length >= 10) {
+      toast({ title: 'You can upload a maximum of 10 images.', variant: 'destructive' });
+      return;
+    }
+
     if (file.size > 1024 * 1024 * 5) { // 5MB limit
       toast({ title: 'Image must be less than 5MB', variant: 'destructive' });
       return;
@@ -112,9 +119,13 @@ export function Composer({
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      setMediaUrl(event.target?.result as string);
+      setMediaUrls(prev => [...prev, event.target?.result as string]);
     };
     reader.readAsDataURL(file);
+  };
+  
+  const removeImage = (urlToRemove: string) => {
+    setMediaUrls(prev => prev.filter(url => url !== urlToRemove));
   };
 
   const remaining = CHARACTER_LIMIT - text.length;
@@ -149,23 +160,27 @@ export function Composer({
             autoFocus={isEditing || !!repostOf}
           />
 
-          {mediaUrl && (
-            <div className="mt-3 relative">
-              <Image
-                src={mediaUrl}
-                alt="Selected media"
-                width={500}
-                height={500}
-                className="rounded-lg object-cover w-full h-auto max-h-80"
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 bg-black/50 hover:bg-black/75 text-white h-8 w-8"
-                onClick={() => setMediaUrl('')}
-              >
-                <X className="w-4 h-4" />
-              </Button>
+          {mediaUrls.length > 0 && (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {mediaUrls.map((url) => (
+                <div key={url} className="relative">
+                  <Image
+                    src={url}
+                    alt="Selected media"
+                    width={250}
+                    height={250}
+                    className="rounded-lg object-cover w-full h-full aspect-square"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-1 right-1 bg-black/50 hover:bg-black/75 text-white h-6 w-6"
+                    onClick={() => removeImage(url)}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
             </div>
           )}
 
@@ -196,6 +211,7 @@ export function Composer({
                 size="icon"
                 className="text-muted-foreground h-8 w-8"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={mediaUrls.length >= 10}
               >
                 <ImageIcon className="w-5 h-5" />
               </Button>
@@ -241,7 +257,7 @@ export function Composer({
               )}
               <Button
                 onClick={handleSubmit}
-                disabled={(!text.trim() && !mediaUrl && !repostOf) || isOverLimit}
+                disabled={(!text.trim() && mediaUrls.length === 0 && !repostOf) || isOverLimit}
                 size="sm"
                 className="bg-primary hover:bg-twitter-blue-hover text-primary-foreground rounded-full px-4 btn-hover-lift"
               >
