@@ -28,7 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogTrigger } from './ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 
 const LinkifiedText = ({ text }: { text: string }) => {
@@ -242,6 +242,7 @@ export function NoteCard({
             ))}
           </div>
           <DialogContent className="max-w-4xl w-full p-0 bg-transparent border-0">
+             <DialogTitle className="sr-only">Image Gallery</DialogTitle>
             <Carousel className="w-full">
               <CarouselContent>
                 {note.mediaUrls.map((url) => (
