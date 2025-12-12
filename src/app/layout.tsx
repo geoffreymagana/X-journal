@@ -6,6 +6,7 @@ import { Providers } from './providers';
 export const metadata: Metadata = {
   title: 'X Journal',
   description: 'A private notes app for your thoughts and musings.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({

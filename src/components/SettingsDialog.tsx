@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
+import { ScrollArea } from './ui/scroll-area';
 
 
 interface SettingsDialogProps {
@@ -106,174 +107,176 @@ export function SettingsDialog({
           <span className="sr-only">Settings</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
+      <DialogContent className="max-w-md p-0">
+        <DialogHeader className="p-6 pb-0">
           <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
-          {/* Profile Section */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-foreground">Profile</h3>
+        <ScrollArea className="max-h-[80vh]">
+          <div className="space-y-6 p-6">
+            {/* Profile Section */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium text-foreground">Profile</h3>
 
-            <div className="flex items-center gap-4">
-              <Avatar className="w-24 h-24 text-2xl">
-                {profile.avatarUrl ? (
-                  <AvatarImage
-                      src={profile.avatarUrl}
-                      alt={profile.displayName}
-                      width={96}
-                      height={96}
-                      data-ai-hint="profile avatar"
-                    />
-                ) : null}
-                <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
-              </Avatar>
-              <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload Avatar
-                </Button>
-                {profile.avatarUrl && (
+              <div className="flex items-center gap-4">
+                <Avatar className="w-24 h-24 text-2xl">
+                  {profile.avatarUrl ? (
+                    <AvatarImage
+                        src={profile.avatarUrl}
+                        alt={profile.displayName}
+                        width={96}
+                        height={96}
+                        data-ai-hint="profile avatar"
+                      />
+                  ) : null}
+                  <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="space-y-2">
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={() => onUpdateProfile(p => ({...p, avatarUrl: ''}))}
-                    className="text-muted-foreground"
+                    onClick={() => fileInputRef.current?.click()}
                   >
-                    Remove
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Avatar
                   </Button>
-                )}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarUpload}
-                  className="hidden"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="displayName">Display Name</Label>
-                <Input
-                  id="displayName"
-                  value={profile.displayName}
-                  onChange={(e) => onUpdateProfile(p => ({ ...p, displayName: e.target.value }))}
-                  placeholder="Your name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <div className="flex">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm">
-                    @
-                  </span>
-                  <Input
-                    id="username"
-                    value={profile.username}
-                    onChange={(e) =>
-                      onUpdateProfile(p => ({ ...p, username: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') }))
-                    }
-                    placeholder="username"
-                    className="rounded-l-none"
+                  {profile.avatarUrl && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onUpdateProfile(p => ({...p, avatarUrl: ''}))}
+                      className="text-muted-foreground"
+                    >
+                      Remove
+                    </Button>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label htmlFor="verified">Verified Badge</Label>
-                  <p className="text-xs text-muted-foreground">Show blue checkmark</p>
+              <div className="grid gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="displayName">Display Name</Label>
+                  <Input
+                    id="displayName"
+                    value={profile.displayName}
+                    onChange={(e) => onUpdateProfile(p => ({ ...p, displayName: e.target.value }))}
+                    placeholder="Your name"
+                  />
                 </div>
-                <Switch
-                  id="verified"
-                  checked={profile.verified}
-                  onCheckedChange={(checked) => onUpdateProfile(p => ({...p, verified: checked }))}
-                />
+
+                <div className="space-y-2">
+                  <Label htmlFor="username">Username</Label>
+                  <div className="flex">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm">
+                      @
+                    </span>
+                    <Input
+                      id="username"
+                      value={profile.username}
+                      onChange={(e) =>
+                        onUpdateProfile(p => ({ ...p, username: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') }))
+                      }
+                      placeholder="username"
+                      className="rounded-l-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="verified">Verified Badge</Label>
+                    <p className="text-xs text-muted-foreground">Show blue checkmark</p>
+                  </div>
+                  <Switch
+                    id="verified"
+                    checked={profile.verified}
+                    onCheckedChange={(checked) => onUpdateProfile(p => ({...p, verified: checked }))}
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <Separator />
+            <Separator />
 
-          {/* Appearance */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-foreground">Appearance</h3>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {theme === 'light' ? (
-                  <Sun className="w-4 h-4 text-muted-foreground" />
-                ) : (
-                  <Moon className="w-4 h-4 text-muted-foreground" />
-                )}
-                <span className="text-sm">Dark Mode</span>
+            {/* Appearance */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium text-foreground">Appearance</h3>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {theme === 'light' ? (
+                    <Sun className="w-4 h-4 text-muted-foreground" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-muted-foreground" />
+                  )}
+                  <span className="text-sm">Dark Mode</span>
+                </div>
+                <Switch checked={theme === 'dark'} onCheckedChange={onToggleTheme} />
               </div>
-              <Switch checked={theme === 'dark'} onCheckedChange={onToggleTheme} />
             </div>
-          </div>
 
-          <Separator />
+            <Separator />
 
-          {/* Data */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-foreground">Data</h3>
+            {/* Data */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium text-foreground">Data</h3>
 
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={onExportNotes}>
-                <Download className="w-4 h-4 mr-2" />
-                Export Notes
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => importInputRef.current?.click()}
-              >
-                <FileUp className="w-4 h-4 mr-2" />
-                Import Notes
-              </Button>
-              <input
-                ref={importInputRef}
-                type="file"
-                accept=".json"
-                onChange={handleImport}
-                className="hidden"
-              />
-            </div>
-            
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={onExportNotes}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export Notes
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
+                  onClick={() => importInputRef.current?.click()}
                 >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Clear All Notes
+                  <FileUp className="w-4 h-4 mr-2" />
+                  Import Notes
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete all your notes.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleClear}>Delete</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept=".json"
+                  onChange={handleImport}
+                  className="hidden"
+                />
+              </div>
+              
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Clear All Notes
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete all your notes.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleClear}>Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
           </div>
-        </div>
-        <DialogFooter>
+        </ScrollArea>
+        <DialogFooter className="p-6 pt-0">
           <DialogClose asChild>
             <Button>Done</Button>
           </DialogClose>
