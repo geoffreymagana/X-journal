@@ -12,6 +12,7 @@ import {
   Repeat,
   Bookmark,
   Clock,
+  X,
 } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -26,6 +27,9 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogTrigger } from './ui/dialog';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 
 const LinkifiedText = ({ text }: { text: string }) => {
   if (!text) return null;
@@ -52,8 +56,11 @@ const LinkifiedText = ({ text }: { text: string }) => {
             </a>
           );
         }
-        if (part && part.match(/^([#@])(\w+)$/)) {
-          const topic = part.substring(1);
+        if (part && (part === '#' || part === '@')) {
+          return part;
+        }
+        if (part && (i > 0 && (parts[i-1] === '#' || parts[i-1] === '@'))) {
+          const topic = part;
           return (
             <Link key={i} href={`/topics/${topic}`} onClick={(e) => e.stopPropagation()}>
               <span className="text-primary hover:underline">{part}</span>
@@ -96,6 +103,7 @@ export function NoteCard({
   isEmbedded = false,
 }: NoteCardProps) {
   const formattedDate = format(new Date(note.createdAt), 'MMM d, yyyy · HH:mm');
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
   const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 
@@ -109,7 +117,7 @@ export function NoteCard({
     onRepost &&
     onToggleBookmark;
     
-  const timeRemaining = note.isGhost ? formatDistanceToNowStrict(new Date(note.createdAt), { addSuffix: true }).replace('in', 'disappears in') : '';
+  const timeRemaining = note.isGhost ? `disappears in ${formatDistanceToNowStrict(new Date(note.createdAt), { addSuffix: false })}` : '';
 
 
   const mainCardContent = (
@@ -201,23 +209,63 @@ export function NoteCard({
       )}
 
       {note.mediaUrls && note.mediaUrls.length > 0 && (
-        <div className={cn(
-          "mt-3 grid gap-2",
-          note.mediaUrls.length > 1 ? "grid-cols-2" : "grid-cols-1",
-        )} onClick={stopPropagation}>
-          {note.mediaUrls.map((url) => (
-            <div key={url} className="relative">
-              <Image
-                src={url}
-                alt="Note media"
-                width={500}
-                height={500}
-                className="rounded-lg object-cover w-full h-auto border border-border aspect-square"
-                data-ai-hint="note image"
-              />
-            </div>
-          ))}
-        </div>
+        <Dialog open={isGalleryOpen} onOpenChange={setIsGalleryOpen}>
+          <div className={cn(
+            "mt-3 grid gap-2",
+            note.mediaUrls.length === 1 ? "grid-cols-1" :
+            note.mediaUrls.length === 2 ? "grid-cols-2" :
+            note.mediaUrls.length === 3 ? "grid-cols-3" :
+            "grid-cols-2 grid-rows-2"
+          )} onClick={stopPropagation}>
+            {note.mediaUrls.slice(0, 4).map((url, index) => (
+              <DialogTrigger asChild key={url}>
+                <div  className={cn(
+                    "relative aspect-square",
+                    note.mediaUrls?.length === 3 && index === 1 && "col-span-2 row-span-2",
+                )}>
+                  <Image
+                    src={url}
+                    alt="Note media"
+                    fill
+                    className="rounded-lg object-cover w-full h-full border border-border"
+                    data-ai-hint="note image"
+                  />
+                  {index === 3 && note.mediaUrls.length > 4 && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
+                      <span className="text-white text-2xl font-bold">
+                        +{note.mediaUrls.length - 4}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </DialogTrigger>
+            ))}
+          </div>
+          <DialogContent className="max-w-4xl w-full p-0 bg-transparent border-0">
+            <Carousel className="w-full">
+              <CarouselContent>
+                {note.mediaUrls.map((url) => (
+                  <CarouselItem key={url}>
+                    <div className="w-full aspect-video relative">
+                      <Image
+                        src={url}
+                        alt="Note media full screen"
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              {note.mediaUrls.length > 1 && (
+                <>
+                  <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75"/>
+                  <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 text-white bg-black/50 hover:bg-black/75"/>
+                </>
+              )}
+            </Carousel>
+          </DialogContent>
+        </Dialog>
       )}
 
       {note.repostedNote && (
@@ -343,5 +391,3 @@ export function NoteCard({
     </article>
   );
 }
-
-    
