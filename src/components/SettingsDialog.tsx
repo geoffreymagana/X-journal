@@ -19,8 +19,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
-import { Avatar, AvatarFallback } from './ui/avatar';
-import Image from 'next/image';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 
 
@@ -119,14 +118,15 @@ export function SettingsDialog({
 
             <div className="flex items-center gap-4">
               <Avatar className="w-24 h-24 text-2xl">
-                <Image
-                    src={profile.avatarUrl}
-                    alt={profile.displayName}
-                    width={96}
-                    height={96}
-                    className="rounded-full"
-                    data-ai-hint="profile avatar"
-                  />
+                {profile.avatarUrl ? (
+                  <AvatarImage
+                      src={profile.avatarUrl}
+                      alt={profile.displayName}
+                      width={96}
+                      height={96}
+                      data-ai-hint="profile avatar"
+                    />
+                ) : null}
                 <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
               </Avatar>
               <div className="space-y-2">

@@ -13,8 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from './ui/avatar';
-import Image from 'next/image';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 interface NoteCardProps {
   note: Note;
@@ -48,14 +47,15 @@ export function NoteCard({
     >
       <div className="flex gap-3">
         <Avatar className="w-12 h-12 text-base">
-           <Image
-                src={profile.avatarUrl}
-                alt={profile.displayName}
-                width={48}
-                height={48}
-                className="rounded-full"
-                data-ai-hint="profile avatar"
-              />
+          {profile.avatarUrl ? (
+            <AvatarImage
+              src={profile.avatarUrl}
+              alt={profile.displayName}
+              width={48}
+              height={48}
+              data-ai-hint="profile avatar"
+            />
+          ) : null}
           <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
         </Avatar>
 
