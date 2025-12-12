@@ -1,15 +1,17 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useNotes } from '@/hooks/use-notes';
 import { useProfile } from '@/hooks/use-profile';
 import { Timeline } from '@/components/Timeline';
 import { Header } from '@/components/Header';
-import { Hash } from 'lucide-react';
+import { Hash, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function TopicPage() {
   const params = useParams();
+  const router = useRouter();
   const topic = typeof params.topic === 'string' ? decodeURIComponent(params.topic) : '';
 
   const { notes, deleteNote, togglePin, updateNote, handleShare, handleRepost, toggleBookmark, isLoaded: notesLoaded } = useNotes();
@@ -32,7 +34,10 @@ export default function TopicPage() {
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header profile={profile} />
       <main className="max-w-xl mx-auto px-4 py-6">
-        <div className="flex items-center gap-2 mb-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-9 w-9">
+            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+          </Button>
           <Hash className="w-6 h-6 text-primary" />
           <h1 className="text-2xl font-bold text-foreground">{topic}</h1>
         </div>

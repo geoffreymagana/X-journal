@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from 'react';
@@ -6,11 +5,14 @@ import { Header } from '@/components/Header';
 import { useNotes } from '@/hooks/use-notes';
 import { useProfile } from '@/hooks/use-profile';
 import Link from 'next/link';
-import { MessageSquarePlus, Hash } from 'lucide-react';
+import { MessageSquarePlus, Hash, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
 
 export default function TopicsPage() {
   const { allTopics, isLoaded: notesLoaded } = useNotes();
   const { profile, isLoaded: profileLoaded } = useProfile();
+  const router = useRouter();
 
   const sortedTopics = useMemo(() => {
     return allTopics.sort((a, b) => a.localeCompare(b));
@@ -29,12 +31,15 @@ export default function TopicsPage() {
       <Header profile={profile} />
       <main className="max-w-xl mx-auto px-4 py-6">
         <div className="flex items-center gap-2 mb-6">
+            <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-9 w-9">
+              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+            </Button>
             <MessageSquarePlus className="w-6 h-6 text-foreground" />
             <h1 className="text-2xl font-bold text-foreground">Topics</h1>
         </div>
 
         {sortedTopics.length > 0 ? (
-          <div className="space-y-8">
+          <div className="space-y-2">
             {sortedTopics.map(topic => (
               <Link href={`/topics/${topic}`} key={topic}>
                 <div className="bg-card px-6 py-4 rounded-lg card-shadow hover:card-shadow-hover transition-shadow flex items-center gap-3">
