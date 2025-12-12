@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 const CHAR_LIMIT = 280;
 
@@ -78,7 +79,7 @@ export function NoteComposer() {
                 )}
             </div>
 
-            <Button type="submit" disabled={!text.trim() || charCount > CHAR_LIMIT} className="rounded-full font-bold">
+            <Button type="submit" disabled={!text.trim() || charCount > CHAR_LIMIT} className={cn("rounded-full font-bold", "btn-hover-lift")}>
               Post
             </Button>
           </div>
