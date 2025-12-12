@@ -134,10 +134,14 @@ export function NoteCard({
           <span className="text-muted-foreground text-sm truncate">
             @{profile.username}
           </span>
-          <span className="text-muted-foreground text-sm">·</span>
-          <time className="text-muted-foreground text-sm whitespace-nowrap">
-            {formattedDate}
-          </time>
+          {!isExportMode && (
+            <>
+              <span className="text-muted-foreground text-sm">·</span>
+              <time className="text-muted-foreground text-sm whitespace-nowrap">
+                {formattedDate}
+              </time>
+            </>
+          )}
           {note.pinned && !isExportMode && (
             <Pin className="w-3 h-3 text-primary ml-1 flex-shrink-0" />
           )}
@@ -210,17 +214,17 @@ export function NoteCard({
 
       {note.mediaUrls && note.mediaUrls.length > 0 && (
         <Dialog open={isGalleryOpen} onOpenChange={setIsGalleryOpen}>
-          <div className={cn(
-            "mt-3 grid gap-2",
-            note.mediaUrls.length === 1 ? "grid-cols-1" :
-            note.mediaUrls.length === 2 ? "grid-cols-2" :
-            note.mediaUrls.length === 3 ? "grid-cols-3" :
-            "grid-cols-2 grid-rows-2"
-          )} onClick={stopPropagation}>
-            {note.mediaUrls.slice(0, 4).map((url, index) => (
-              <DialogTrigger asChild key={url}>
-                <div  className={cn(
-                    "relative aspect-square",
+          <DialogTrigger asChild>
+            <div className={cn(
+              "mt-3 grid gap-2",
+              note.mediaUrls.length === 1 ? "grid-cols-1" :
+              note.mediaUrls.length === 2 ? "grid-cols-2" :
+              note.mediaUrls.length === 3 ? "grid-cols-3" :
+              "grid-cols-2 grid-rows-2"
+            )} onClick={stopPropagation}>
+              {note.mediaUrls.slice(0, 4).map((url, index) => (
+                <div key={url} className={cn(
+                    "relative aspect-square cursor-pointer",
                     note.mediaUrls?.length === 3 && index === 1 && "col-span-2 row-span-2",
                 )}>
                   <Image
@@ -229,6 +233,7 @@ export function NoteCard({
                     fill
                     className="rounded-lg object-cover w-full h-full border border-border"
                     data-ai-hint="note image"
+                    unoptimized={url.endsWith('.gif')}
                   />
                   {index === 3 && note.mediaUrls.length > 4 && (
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
@@ -238,9 +243,9 @@ export function NoteCard({
                     </div>
                   )}
                 </div>
-              </DialogTrigger>
-            ))}
-          </div>
+              ))}
+            </div>
+          </DialogTrigger>
           <DialogContent className="max-w-4xl w-full p-0 bg-transparent border-0">
              <DialogTitle className="sr-only">Image Gallery</DialogTitle>
             <Carousel className="w-full">
@@ -253,6 +258,7 @@ export function NoteCard({
                         alt="Note media full screen"
                         fill
                         className="object-contain"
+                        unoptimized={url.endsWith('.gif')}
                       />
                     </div>
                   </CarouselItem>

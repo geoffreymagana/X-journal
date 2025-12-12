@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Image as ImageIcon, X, Ghost, AtSign } from 'lucide-react';
+import { Send, Image as ImageIcon, X, Ghost, AtSign, Film } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { NoteCard } from './NoteCard';
 import { Popover, PopoverContent, PopoverAnchor } from '@/components/ui/popover';
 import { ScrollArea } from './ui/scroll-area';
+import { GiphyPicker } from './GiphyPicker';
 
 const CHARACTER_LIMIT = 280;
 
@@ -185,6 +186,14 @@ export function Composer({
       reader.readAsDataURL(file);
     });
   };
+
+  const handleSelectGif = (gifUrl: string) => {
+    if (mediaUrls.length < 10) {
+        setMediaUrls(prev => [...prev, gifUrl]);
+    } else {
+        toast({ title: 'You can upload a maximum of 10 images.', variant: 'destructive' });
+    }
+  };
   
   const removeImage = (urlToRemove: string) => {
     setMediaUrls(prev => prev.filter(url => url !== urlToRemove));
@@ -258,6 +267,7 @@ export function Composer({
                     width={250}
                     height={250}
                     className="rounded-lg object-cover w-full h-full aspect-square"
+                    unoptimized={url.endsWith('.gif')}
                   />
                   <Button
                     variant="ghost"
@@ -311,6 +321,17 @@ export function Composer({
                 className="hidden"
                 multiple
               />
+              <GiphyPicker onSelectGif={handleSelectGif}>
+                 <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground h-8 w-8"
+                    disabled={mediaUrls.length >= 10}
+                  >
+                    <Film className="w-5 h-5" />
+                 </Button>
+              </GiphyPicker>
+
                <Button
                 variant="ghost"
                 size="icon"
@@ -360,5 +381,3 @@ export function Composer({
     </div>
   );
 }
-
-    
