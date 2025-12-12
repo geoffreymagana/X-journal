@@ -42,9 +42,11 @@ export function Composer({
   const { toast } = useToast();
 
   useEffect(() => {
-    setText(initialText);
-    setMediaUrls(initialMediaUrls);
-  }, [initialText, initialMediaUrls]);
+    if (isEditing) {
+      setText(initialText);
+      setMediaUrls(initialMediaUrls);
+    }
+  }, [isEditing, initialText, initialMediaUrls]);
   
   useEffect(() => {
     if (repostOf && textareaRef.current) {
