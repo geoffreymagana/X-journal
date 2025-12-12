@@ -1,18 +1,22 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Send } from 'lucide-react';
+import { Send, Image as ImageIcon, X } from 'lucide-react';
 import type { Profile } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
 
 const CHARACTER_LIMIT = 280;
 
 interface ComposerProps {
   profile: Profile;
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string, mediaUrl?: string) => void;
   initialText?: string;
+  initialMediaUrl?: string;
   isEditing?: boolean;
   onCancel?: () => void;
 }
@@ -21,15 +25,21 @@ export function Composer({
   profile,
   onSubmit,
   initialText = '',
+  initialMediaUrl = '',
   isEditing = false,
   onCancel,
 }: ComposerProps) {
   const [text, setText] = useState(initialText);
+  const [mediaUrl, setMediaUrl] = useState(initialMediaUrl);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
 
   useEffect(() => {
     setText(initialText);
-  }, [initialText]);
+    setMediaUrl(initialMediaUrl);
+  }, [initialText, initialMediaUrl]);
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -39,10 +49,11 @@ export function Composer({
   }, [text]);
 
   const handleSubmit = () => {
-    if (text.trim() && text.length <= CHARACTER_LIMIT) {
-      onSubmit(text);
+    if ((text.trim() || mediaUrl) && text.length <= CHARACTER_LIMIT) {
+      onSubmit(text, mediaUrl);
       if (!isEditing) {
         setText('');
+        setMediaUrl('');
       }
     }
   };
@@ -59,22 +70,29 @@ export function Composer({
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let newText = e.target.value;
-
-    // Auto-capitalize first letter
-    if (newText.length === 1) {
+    if (newText.length === 1 && !text) {
       newText = newText.charAt(0).toUpperCase();
     }
-
-    // Auto-capitalize and space after a period
     newText = newText.replace(/\.\s*(\w)/g, (match, p1) => `. ${p1.toUpperCase()}`);
-    
-    // Auto-space after a period if followed by a non-space
     newText = newText.replace(/\.(?!\s|$)/g, '. ');
-
-    // Auto-space after a comma
     newText = newText.replace(/,(?!\s)/g, ', ');
-
     setText(newText);
+  };
+  
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 1024 * 1024 * 5) { // 5MB limit
+      toast({ title: 'Image must be less than 5MB', variant: 'destructive' });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setMediaUrl(event.target?.result as string);
+    };
+    reader.readAsDataURL(file);
   };
 
   const remaining = CHARACTER_LIMIT - text.length;
@@ -109,13 +127,49 @@ export function Composer({
             autoFocus={isEditing}
           />
 
+          {mediaUrl && (
+            <div className="mt-3 relative">
+              <Image
+                src={mediaUrl}
+                alt="Selected media"
+                width={500}
+                height={500}
+                className="rounded-lg object-cover w-full h-auto max-h-80"
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-2 right-2 bg-black/50 hover:bg-black/75 text-white h-8 w-8"
+                onClick={() => setMediaUrl('')}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
+
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
             <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground h-8 w-8"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImageIcon className="w-5 h-5" />
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,video/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
+
               <span
                 className={cn(
                   'text-sm font-medium transition-colors',
                   isOverLimit && 'text-destructive',
-                  (isNearLimit || !isOverLimit) && 'text-muted-foreground'
+                  isNearLimit && 'text-muted-foreground'
                 )}
               >
                 {remaining}
@@ -138,7 +192,7 @@ export function Composer({
               )}
               <Button
                 onClick={handleSubmit}
-                disabled={!text.trim() || isOverLimit}
+                disabled={(!text.trim() && !mediaUrl) || isOverLimit}
                 size="sm"
                 className="bg-primary hover:bg-twitter-blue-hover text-primary-foreground rounded-full px-4 btn-hover-lift"
               >

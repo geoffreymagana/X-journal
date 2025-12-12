@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -11,7 +12,7 @@ interface TimelineProps {
   profile: Profile;
   onDelete: (id: string) => void;
   onTogglePin: (id: string) => void;
-  onUpdate: (id: string, text: string) => void;
+  onUpdate: (id: string, text: string, mediaUrl?: string) => void;
   onShare: (note: Note) => void;
 }
 
@@ -29,8 +30,8 @@ export function Timeline({
     setEditingId(id);
   };
 
-  const handleSave = (id: string, text: string) => {
-    onUpdate(id, text);
+  const handleSave = (id: string, text: string, mediaUrl?: string) => {
+    onUpdate(id, text, mediaUrl);
     setEditingId(null);
   };
   
@@ -67,8 +68,9 @@ export function Timeline({
           {editingId === note.id ? (
             <Composer
               profile={profile}
-              onSubmit={(text) => handleSave(note.id, text)}
+              onSubmit={(text, mediaUrl) => handleSave(note.id, text, mediaUrl)}
               initialText={note.text}
+              initialMediaUrl={note.mediaUrl}
               isEditing
               onCancel={() => setEditingId(null)}
             />

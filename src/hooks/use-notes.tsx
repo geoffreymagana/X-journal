@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCallback } from 'react';
@@ -10,20 +11,21 @@ export function useNotes() {
   const [notes, setNotes, isLoaded] = useLocalStorage<Note[]>('microjournal-notes', []);
   const { toast } = useToast();
 
-  const addNote = useCallback((text: string) => {
+  const addNote = useCallback((text: string, mediaUrl?: string) => {
     const newNote: Note = {
       id: uuidv4(),
       text,
       createdAt: new Date().toISOString(),
       pinned: false,
+      mediaUrl,
     };
     setNotes(prevNotes => [newNote, ...prevNotes]);
   }, [setNotes]);
 
-  const updateNote = useCallback((id: string, text: string) => {
+  const updateNote = useCallback((id: string, text: string, mediaUrl?: string) => {
     setNotes(prevNotes =>
       prevNotes.map(note =>
-        note.id === id ? { ...note, text, editedAt: new Date().toISOString() } : note
+        note.id === id ? { ...note, text, mediaUrl, editedAt: new Date().toISOString() } : note
       )
     );
     toast({ title: "Note updated" });
@@ -34,7 +36,7 @@ export function useNotes() {
     toast({ title: "Note deleted", variant: "destructive" });
   }, [setNotes, toast]);
 
-  const togglePin = useCallback((id: string) => {
+  const togglePin = useCallback((id:string) => {
     setNotes(prevNotes =>
       prevNotes.map(note =>
         note.id === id ? { ...note, pinned: !note.pinned } : note

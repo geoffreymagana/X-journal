@@ -1,6 +1,6 @@
+
 'use client';
 
-import { useState } from 'react';
 import { format } from 'date-fns';
 import { MoreHorizontal, Share2, Trash2, Pin, PinOff, Pencil } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import Image from 'next/image';
 
 interface NoteCardProps {
   note: Note;
@@ -84,7 +85,7 @@ export function NoteCard({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-secondary"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent"
                   >
                     <MoreHorizontal className="h-4 w-4" />
                     <span className="sr-only">Open menu</span>
@@ -124,9 +125,24 @@ export function NoteCard({
             )}
           </div>
 
-          <p className="mt-2 text-card-foreground leading-relaxed whitespace-pre-wrap break-words">
-            {note.text}
-          </p>
+          {note.text && (
+            <p className="mt-2 text-card-foreground leading-relaxed whitespace-pre-wrap break-words">
+              {note.text}
+            </p>
+          )}
+
+          {note.mediaUrl && (
+            <div className="mt-3">
+              <Image
+                src={note.mediaUrl}
+                alt="Note media"
+                width={500}
+                height={500}
+                className="rounded-lg object-cover w-full h-auto border border-border"
+                data-ai-hint="note image"
+              />
+            </div>
+          )}
 
           {note.editedAt && !isExportMode && (
             <p className="mt-2 text-xs text-muted-foreground">
