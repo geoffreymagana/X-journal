@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'MicroJournal',
-  description: 'A tiny, private notes app for short notes, thoughts and musings.',
+  title: 'X Journal',
+  description: 'A private notes app for your thoughts and musings.',
 };
 
 export default function RootLayout({
