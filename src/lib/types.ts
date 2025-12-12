@@ -8,6 +8,7 @@ export type Note = {
   mediaUrl?: string;
   repostOfId?: string;
   bookmarked?: boolean;
+  topics?: string[];
 };
 
 export const CHARACTER_LIMIT = 280;

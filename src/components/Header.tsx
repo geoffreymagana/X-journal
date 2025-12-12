@@ -53,14 +53,16 @@ export function Header({
         </nav>
 
         <div className="hidden md:flex flex-1 justify-end items-center gap-2">
-           <Button
-            variant="ghost"
-            size="sm"
-            className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
-            >
-            <MessageSquarePlus className="h-5 w-5" />
-            <span className="sr-only">Topics</span>
+           <Link href="/topics">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              >
+              <MessageSquarePlus className="h-5 w-5" />
+              <span className="sr-only">Topics</span>
             </Button>
+           </Link>
           <SettingsDialog
             profile={profile}
             onUpdateProfile={onUpdateProfile || updateProfile}

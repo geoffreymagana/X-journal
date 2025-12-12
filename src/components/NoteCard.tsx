@@ -23,10 +23,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import Image from 'next/image';
+import Link from 'next/link';
 
 const LinkifiedText = ({ text }: { text: string }) => {
   const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
-  const parts = text.split(urlRegex);
+  const topicRegex = /([#@])(\w+)/g;
+  const parts = text.split(new RegExp(`(${urlRegex.source}|${topicRegex.source})`, 'g'));
 
   return (
     <>
@@ -45,6 +47,14 @@ const LinkifiedText = ({ text }: { text: string }) => {
               {part}
             </a>
           );
+        }
+        if (part.match(topicRegex)) {
+          const topic = part.substring(1);
+          return (
+             <Link key={i} href={`/topics/${topic}`} onClick={(e) => e.stopPropagation()}>
+              <span className="text-primary hover:underline">{part}</span>
+            </Link>
+          )
         }
         return part;
       })}

@@ -1,10 +1,18 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import type { Note } from '@/lib/types';
 import { useLocalStorage } from './use-local-storage';
 import { useToast } from './use-toast';
+
+const extractTopics = (text: string): string[] => {
+  const regex = /([#@])(\w+)/g;
+  const matches = text.match(regex);
+  if (!matches) return [];
+  // Return unique topics without the prefix
+  return [...new Set(matches.map(match => match.substring(1)))];
+}
 
 export function useNotes() {
   const [notes, setNotes, isLoaded] = useLocalStorage<Note[]>('microjournal-notes', []);
@@ -13,6 +21,13 @@ export function useNotes() {
   const [shareNote, setShareNote] = useState<Note | null>(null);
   const [repostNote, setRepostNote] = useState<Note | null>(null);
 
+  const allTopics = useMemo(() => {
+    const topics = new Set<string>();
+    notes.forEach(note => {
+      note.topics?.forEach(topic => topics.add(topic));
+    });
+    return Array.from(topics).sort();
+  }, [notes]);
 
   const handleShare = (note: Note) => {
     setShareNote(note);
@@ -37,6 +52,7 @@ export function useNotes() {
       mediaUrl,
       repostOfId,
       bookmarked: false,
+      topics: extractTopics(text),
     };
     setNotes(prevNotes => [newNote, ...prevNotes]);
   }, [setNotes]);
@@ -44,7 +60,7 @@ export function useNotes() {
   const updateNote = useCallback((id: string, text: string, mediaUrl?: string) => {
     setNotes(prevNotes =>
       prevNotes.map(note =>
-        note.id === id ? { ...note, text, mediaUrl, editedAt: new Date().toISOString() } : note
+        note.id === id ? { ...note, text, mediaUrl, editedAt: new Date().toISOString(), topics: extractTopics(text) } : note
       )
     );
     toast({ title: "Note updated" });
@@ -75,8 +91,12 @@ export function useNotes() {
 
   const importNotes = useCallback((newNotes: Note[]) => {
     if (Array.isArray(newNotes) && newNotes.every(n => n.id && n.createdAt)) {
-      // Add bookmarked property if it's missing
-      const sanitizedNotes = newNotes.map(n => ({...n, bookmarked: n.bookmarked || false}));
+      // Add bookmarked and topics property if it's missing
+      const sanitizedNotes = newNotes.map(n => ({
+        ...n, 
+        bookmarked: n.bookmarked || false,
+        topics: n.topics || extractTopics(n.text || '')
+      }));
       setNotes(sanitizedNotes);
       toast({ title: "Notes imported successfully!" });
     } else {
@@ -116,5 +136,6 @@ export function useNotes() {
     handleRepost,
     handleCancelRepost,
     toggleBookmark,
+    allTopics,
   };
 }
