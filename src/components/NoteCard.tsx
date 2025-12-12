@@ -74,6 +74,8 @@ export function NoteCard({
 
   const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 
+  const canPerformActions = !isExportMode && !isEmbedded && onDelete && onTogglePin && onEdit && onShare && onRepost;
+
   const mainCardContent = (
     <>
       <div className="flex items-center justify-between gap-2">
@@ -94,7 +96,7 @@ export function NoteCard({
           )}
         </div>
 
-        {!isExportMode && !isEmbedded && onDelete && onTogglePin && onEdit && onShare && onRepost && (
+        {canPerformActions && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -171,6 +173,26 @@ export function NoteCard({
              profile={profile}
              isEmbedded
            />
+        </div>
+      )}
+
+      {canPerformActions && (
+        <div className="flex justify-between items-center mt-4 -ml-2" onClick={stopPropagation}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-green-500 hover:bg-green-500/10" onClick={() => onRepost(note)}>
+            <Repeat className="h-4 w-4 mr-2" />
+          </Button>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10" onClick={() => onEdit(note.id)}>
+            <Pencil className="h-4 w-4 mr-2" />
+          </Button>
+          <Button variant="ghost" size="sm" className={cn("text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10", note.pinned && "text-yellow-500")} onClick={() => onTogglePin(note.id)}>
+            {note.pinned ? <PinOff className="h-4 w-4 mr-2" /> : <Pin className="h-4 w-4 mr-2" />}
+          </Button>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary hover:bg-primary/10" onClick={() => onShare(note)}>
+            <Share2 className="h-4 w-4 mr-2" />
+          </Button>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={() => onDelete(note.id)}>
+            <Trash2 className="h-4 w-4 mr-2" />
+          </Button>
         </div>
       )}
 
