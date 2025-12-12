@@ -6,6 +6,7 @@ export type Note = {
   editedAt?: string; // ISO timestamp
   pinned?: boolean;
   mediaUrl?: string;
+  repostOfId?: string;
 };
 
 export const CHARACTER_LIMIT = 280;

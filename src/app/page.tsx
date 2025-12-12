@@ -27,10 +27,20 @@ export default function Home() {
   const { theme, setTheme } = useTheme();
 
   const [shareNote, setShareNote] = useState<Note | null>(null);
+  const [repostNote, setRepostNote] = useState<Note | null>(null);
 
   const handleShare = (note: Note) => {
     setShareNote(note);
   };
+
+  const handleRepost = (note: Note) => {
+    setRepostNote(note);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  
+  const handleCancelRepost = () => {
+    setRepostNote(null);
+  }
 
   const onToggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -55,7 +65,12 @@ export default function Home() {
       />
 
       <main className="max-w-xl mx-auto px-4 py-6 space-y-6">
-        <Composer profile={profile} onSubmit={addNote} />
+        <Composer
+          profile={profile}
+          onSubmit={addNote}
+          repostOf={repostNote ?? undefined}
+          onCancelRepost={handleCancelRepost}
+        />
 
         <Timeline
           notes={notes}
@@ -64,6 +79,7 @@ export default function Home() {
           onTogglePin={togglePin}
           onUpdate={updateNote}
           onShare={handleShare}
+          onRepost={handleRepost}
         />
       </main>
 

@@ -2,7 +2,7 @@
 'use client';
 
 import { format } from 'date-fns';
-import { MoreHorizontal, Share2, Trash2, Pin, PinOff, Pencil } from 'lucide-react';
+import { MoreHorizontal, Share2, Trash2, Pin, PinOff, Pencil, Repeat } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { VerifiedBadge } from './VerifiedBadge';
 import { cn } from '@/lib/utils';
@@ -44,15 +44,19 @@ const LinkifiedText = ({ text }: { text: string }) => {
   );
 };
 
+// We add repostedNote to the Note type for rendering purposes.
+type RenderableNote = Note & { repostedNote?: Note };
 
 interface NoteCardProps {
-  note: Note;
+  note: RenderableNote;
   profile: Profile;
-  onDelete: (id: string) => void;
-  onTogglePin: (id: string) => void;
-  onEdit: (id: string) => void;
-  onShare: (note: Note) => void;
+  onDelete?: (id: string) => void;
+  onTogglePin?: (id: string) => void;
+  onEdit?: (id: string) => void;
+  onShare?: (note: Note) => void;
+  onRepost?: (note: Note) => void;
   isExportMode?: boolean;
+  isEmbedded?: boolean;
 }
 
 export function NoteCard({
@@ -62,123 +66,157 @@ export function NoteCard({
   onTogglePin,
   onEdit,
   onShare,
+  onRepost,
   isExportMode = false,
+  isEmbedded = false,
 }: NoteCardProps) {
   const formattedDate = format(new Date(note.createdAt), "MMM d, yyyy · HH:mm");
+
+  const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
+
+  const mainCardContent = (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 min-w-0 flex-wrap" onClick={stopPropagation}>
+          <span className="font-semibold text-card-foreground truncate">
+            {profile.displayName}
+          </span>
+          {profile.verified && <VerifiedBadge className="flex-shrink-0" />}
+          <span className="text-muted-foreground text-sm truncate">
+            @{profile.username}
+          </span>
+          <span className="text-muted-foreground text-sm">·</span>
+          <time className="text-muted-foreground text-sm whitespace-nowrap">
+            {formattedDate}
+          </time>
+          {note.pinned && !isExportMode && (
+            <Pin className="w-3 h-3 text-primary ml-1 flex-shrink-0" />
+          )}
+        </div>
+
+        {!isExportMode && !isEmbedded && onDelete && onTogglePin && onEdit && onShare && onRepost && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent"
+                onClick={stopPropagation}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+                <span className="sr-only">Open menu</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40" onClick={stopPropagation}>
+              <DropdownMenuItem onClick={() => onShare(note)}>
+                <Share2 className="mr-2 h-4 w-4" />
+                Share
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onRepost(note)}>
+                <Repeat className="mr-2 h-4 w-4" />
+                Repost
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onEdit(note.id)}>
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onTogglePin(note.id)}>
+                {note.pinned ? (
+                  <>
+                    <PinOff className="mr-2 h-4 w-4" />
+                    Unpin
+                  </>
+                ) : (
+                  <>
+                    <Pin className="mr-2 h-4 w-4" />
+                    Pin
+                  </>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => onDelete(note.id)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
+      {note.text && (
+        <p className="mt-2 text-card-foreground leading-relaxed whitespace-pre-wrap break-words">
+          <LinkifiedText text={note.text} />
+        </p>
+      )}
+
+      {note.mediaUrl && (
+        <div className="mt-3" onClick={stopPropagation}>
+          <Image
+            src={note.mediaUrl}
+            alt="Note media"
+            width={500}
+            height={500}
+            className="rounded-lg object-cover w-full h-auto border border-border"
+            data-ai-hint="note image"
+          />
+        </div>
+      )}
+
+      {note.repostedNote && (
+        <div className="mt-3 border border-border rounded-lg" onClick={stopPropagation}>
+           <NoteCard 
+             note={note.repostedNote}
+             profile={profile}
+             isEmbedded
+           />
+        </div>
+      )}
+
+      {note.editedAt && !isExportMode && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Edited {format(new Date(note.editedAt), "MMM d, yyyy · HH:mm")}
+        </p>
+      )}
+    </>
+  )
 
   return (
     <article
       className={cn(
-        'bg-card rounded-lg p-4 transition-all duration-200',
-        !isExportMode && 'card-shadow hover:card-shadow-hover',
+        'bg-card transition-all duration-200',
+        !isEmbedded && 'rounded-lg p-4',
+        !isExportMode && !isEmbedded && 'card-shadow hover:card-shadow-hover',
         isExportMode && 'export-shadow',
-        note.pinned && !isExportMode && 'ring-2 ring-primary/20'
+        note.pinned && !isExportMode && !isEmbedded && 'ring-2 ring-primary/20'
       )}
     >
       <div className="flex gap-3">
-        <Avatar className="w-12 h-12 text-base">
-          {profile.avatarUrl ? (
-            <AvatarImage
-              src={profile.avatarUrl}
-              alt={profile.displayName}
-              width={48}
-              height={48}
-              data-ai-hint="profile avatar"
-            />
-          ) : null}
-          <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
-        </Avatar>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 min-w-0 flex-wrap">
-              <span className="font-semibold text-card-foreground truncate">
-                {profile.displayName}
-              </span>
-              {profile.verified && <VerifiedBadge className="flex-shrink-0" />}
-              <span className="text-muted-foreground text-sm truncate">
-                @{profile.username}
-              </span>
-              <span className="text-muted-foreground text-sm">·</span>
-              <time className="text-muted-foreground text-sm whitespace-nowrap">
-                {formattedDate}
-              </time>
-              {note.pinned && !isExportMode && (
-                <Pin className="w-3 h-3 text-primary ml-1 flex-shrink-0" />
-              )}
+        {!isEmbedded && (
+            <Avatar className="w-12 h-12 text-base">
+                {profile.avatarUrl ? (
+                    <AvatarImage
+                    src={profile.avatarUrl}
+                    alt={profile.displayName}
+                    width={48}
+                    height={48}
+                    data-ai-hint="profile avatar"
+                    />
+                ) : null}
+                <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
+            </Avatar>
+        )}
+        
+        {isEmbedded ? (
+            <div className="p-3 w-full">
+                {mainCardContent}
             </div>
-
-            {!isExportMode && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                    <span className="sr-only">Open menu</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
-                  <DropdownMenuItem onClick={() => onShare(note)}>
-                    <Share2 className="mr-2 h-4 w-4" />
-                    Share
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onEdit(note.id)}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onTogglePin(note.id)}>
-                    {note.pinned ? (
-                      <>
-                        <PinOff className="mr-2 h-4 w-4" />
-                        Unpin
-                      </>
-                    ) : (
-                      <>
-                        <Pin className="mr-2 h-4 w-4" />
-                        Pin
-                      </>
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => onDelete(note.id)}
-                    className="text-destructive focus:text-destructive"
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
-
-          {note.text && (
-            <p className="mt-2 text-card-foreground leading-relaxed whitespace-pre-wrap break-words">
-              <LinkifiedText text={note.text} />
-            </p>
-          )}
-
-          {note.mediaUrl && (
-            <div className="mt-3">
-              <Image
-                src={note.mediaUrl}
-                alt="Note media"
-                width={500}
-                height={500}
-                className="rounded-lg object-cover w-full h-auto border border-border"
-                data-ai-hint="note image"
-              />
+        ) : (
+            <div className="flex-1 min-w-0">
+               {mainCardContent}
             </div>
-          )}
-
-          {note.editedAt && !isExportMode && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Edited {format(new Date(note.editedAt), "MMM d, yyyy · HH:mm")}
-            </p>
-          )}
-        </div>
+        )}
       </div>
     </article>
   );

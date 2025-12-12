@@ -11,13 +11,14 @@ export function useNotes() {
   const [notes, setNotes, isLoaded] = useLocalStorage<Note[]>('microjournal-notes', []);
   const { toast } = useToast();
 
-  const addNote = useCallback((text: string, mediaUrl?: string) => {
+  const addNote = useCallback((text: string, mediaUrl?: string, repostOfId?: string) => {
     const newNote: Note = {
       id: uuidv4(),
       text,
       createdAt: new Date().toISOString(),
       pinned: false,
       mediaUrl,
+      repostOfId,
     };
     setNotes(prevNotes => [newNote, ...prevNotes]);
   }, [setNotes]);
@@ -45,7 +46,7 @@ export function useNotes() {
   }, [setNotes]);
 
   const importNotes = useCallback((newNotes: Note[]) => {
-    if (Array.isArray(newNotes) && newNotes.every(n => n.id && n.text && n.createdAt)) {
+    if (Array.isArray(newNotes) && newNotes.every(n => n.id && n.createdAt)) {
       setNotes(newNotes);
       toast({ title: "Notes imported successfully!" });
     } else {

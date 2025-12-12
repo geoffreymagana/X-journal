@@ -14,6 +14,7 @@ interface TimelineProps {
   onTogglePin: (id: string) => void;
   onUpdate: (id: string, text: string, mediaUrl?: string) => void;
   onShare: (note: Note) => void;
+  onRepost: (note: Note) => void;
 }
 
 export function Timeline({
@@ -23,6 +24,7 @@ export function Timeline({
   onTogglePin,
   onUpdate,
   onShare,
+  onRepost,
 }: TimelineProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -35,13 +37,25 @@ export function Timeline({
     setEditingId(null);
   };
   
+  const notesWithReposts = useMemo(() => {
+    return notes.map(note => {
+      if (note.repostOfId) {
+        const repostedNote = notes.find(n => n.id === note.repostOfId);
+        // This is a shallow copy, we are creating a new object to avoid mutation
+        // and to add the repostedNote property.
+        return { ...note, repostedNote }; 
+      }
+      return note;
+    });
+  }, [notes]);
+
   const sortedNotes = useMemo(() => {
-    return [...notes].sort((a, b) => {
+    return [...notesWithReposts].sort((a, b) => {
       if (a.pinned && !b.pinned) return -1;
       if (!a.pinned && b.pinned) return 1;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [notes]);
+  }, [notesWithReposts]);
 
   if (notes.length === 0) {
     return (
@@ -82,6 +96,7 @@ export function Timeline({
               onTogglePin={onTogglePin}
               onEdit={handleEdit}
               onShare={onShare}
+              onRepost={onRepost}
             />
           )}
         </div>

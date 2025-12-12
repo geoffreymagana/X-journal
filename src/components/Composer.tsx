@@ -3,22 +3,25 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Send, Image as ImageIcon, X } from 'lucide-react';
-import type { Profile } from '@/lib/types';
+import type { Note, Profile } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import { NoteCard } from './NoteCard';
 
 const CHARACTER_LIMIT = 280;
 
 interface ComposerProps {
   profile: Profile;
-  onSubmit: (text: string, mediaUrl?: string) => void;
+  onSubmit: (text: string, mediaUrl?: string, repostOfId?: string) => void;
   initialText?: string;
   initialMediaUrl?: string;
   isEditing?: boolean;
   onCancel?: () => void;
+  repostOf?: Note;
+  onCancelRepost?: () => void;
 }
 
 export function Composer({
@@ -28,6 +31,8 @@ export function Composer({
   initialMediaUrl = '',
   isEditing = false,
   onCancel,
+  repostOf,
+  onCancelRepost,
 }: ComposerProps) {
   const [text, setText] = useState(initialText);
   const [mediaUrl, setMediaUrl] = useState(initialMediaUrl);
@@ -35,11 +40,16 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-
   useEffect(() => {
     setText(initialText);
     setMediaUrl(initialMediaUrl);
   }, [initialText, initialMediaUrl]);
+  
+  useEffect(() => {
+    if (repostOf && textareaRef.current) {
+       textareaRef.current.focus();
+    }
+  }, [repostOf]);
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -49,11 +59,12 @@ export function Composer({
   }, [text]);
 
   const handleSubmit = () => {
-    if ((text.trim() || mediaUrl) && text.length <= CHARACTER_LIMIT) {
-      onSubmit(text, mediaUrl);
+    if ((text.trim() || mediaUrl || repostOf) && text.length <= CHARACTER_LIMIT) {
+      onSubmit(text, mediaUrl, repostOf?.id);
       if (!isEditing) {
         setText('');
         setMediaUrl('');
+        onCancelRepost?.();
       }
     }
   };
@@ -63,15 +74,18 @@ export function Composer({
       e.preventDefault();
       handleSubmit();
     }
-    if (e.key === 'Escape' && onCancel) {
-      onCancel();
+    if (e.key === 'Escape') {
+      if (isEditing && onCancel) {
+        onCancel();
+      } else if (repostOf && onCancelRepost) {
+        onCancelRepost();
+      }
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let newText = e.target.value;
 
-    // Only apply auto-formatting if the change is small (i.e., not a paste)
     const isTyping = Math.abs(newText.length - text.length) <= 2;
 
     if (isTyping) {
@@ -130,7 +144,7 @@ export function Composer({
             placeholder="What's on your mind?"
             className="w-full bg-transparent text-card-foreground placeholder:text-muted-foreground resize-none outline-none text-lg leading-relaxed min-h-[80px]"
             rows={1}
-            autoFocus={isEditing}
+            autoFocus={isEditing || !!repostOf}
           />
 
           {mediaUrl && (
@@ -153,6 +167,26 @@ export function Composer({
             </div>
           )}
 
+          {repostOf && (
+            <div className="mt-3 border border-border rounded-lg p-3 relative">
+               <NoteCard
+                  note={repostOf}
+                  profile={profile}
+                  isEmbedded
+               />
+               {onCancelRepost && (
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-1 right-1 bg-black/50 hover:bg-black/75 text-white h-6 w-6"
+                    onClick={onCancelRepost}
+                >
+                    <X className="w-4 h-4" />
+                </Button>
+               )}
+            </div>
+          )}
+
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
             <div className="flex items-center gap-2">
               <Button
@@ -166,7 +200,7 @@ export function Composer({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*,video/*"
+                accept="image/*"
                 onChange={handleImageUpload}
                 className="hidden"
               />
@@ -174,8 +208,7 @@ export function Composer({
               <span
                 className={cn(
                   'text-sm font-medium transition-colors',
-                  isOverLimit && 'text-destructive',
-                  isNearLimit && 'text-muted-foreground'
+                  isOverLimit ? 'text-destructive' : isNearLimit ? 'text-muted-foreground' : 'text-transparent'
                 )}
               >
                 {remaining}
@@ -198,7 +231,7 @@ export function Composer({
               )}
               <Button
                 onClick={handleSubmit}
-                disabled={(!text.trim() && !mediaUrl) || isOverLimit}
+                disabled={(!text.trim() && !mediaUrl && !repostOf) || isOverLimit}
                 size="sm"
                 className="bg-primary hover:bg-twitter-blue-hover text-primary-foreground rounded-full px-4 btn-hover-lift"
               >
