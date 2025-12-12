@@ -95,7 +95,7 @@ export function Composer({
                 className={cn(
                   'text-sm font-medium transition-colors',
                   isOverLimit && 'text-destructive',
-                  isNearLimit && 'text-amber-500',
+                  isNearLimit && 'text-foreground',
                   !isOverLimit && !isNearLimit && 'text-muted-foreground'
                 )}
               >
