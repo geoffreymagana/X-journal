@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useNotes } from '@/hooks/use-notes';
+import { useProfile } from '@/hooks/use-profile';
 
 interface HeaderProps {
   profile: Profile;
