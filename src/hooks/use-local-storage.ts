@@ -40,7 +40,7 @@ export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T 
   useEffect(() => {
     setStoredValue(readValue());
     setIsLoaded(true);
-  }, [key, readValue]);
+  }, [key]);
 
   return [storedValue, setValue, isLoaded];
 }
