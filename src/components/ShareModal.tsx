@@ -29,13 +29,12 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
   const { toast } = useToast();
 
   useEffect(() => {
-    if (isOpen && note && exportRef.current) {
-      generateImage();
-    }
-    return () => {
+    if (isOpen && note) {
+      // Reset state when modal opens
       setImageBlob(null);
       setCopied(false);
-    };
+      generateImage();
+    }
   }, [isOpen, note]);
 
   const generateImage = async () => {
@@ -43,11 +42,12 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
 
     setIsGenerating(true);
     try {
+      // Short delay to ensure styles are applied
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       const canvas = await html2canvas(exportRef.current, {
         scale: 2,
-        backgroundColor: null,
+        backgroundColor: null, // transparent background
         useCORS: true,
         allowTaint: true,
         logging: false,
@@ -58,7 +58,7 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
           setImageBlob(blob);
         }
         setIsGenerating(false);
-      }, 'image/png', 1.0);
+      }, 'image/png');
     } catch (error) {
       console.error('Failed to generate image:', error);
       toast({ title: 'Failed to generate image', variant: 'destructive' });
@@ -101,7 +101,7 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
   if (!note) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onOpenChange(false)}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Share Note</DialogTitle>
@@ -109,20 +109,28 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
 
         <div className="space-y-4">
           {/* Preview Image */}
-          {isGenerating && <div className="flex items-center justify-center p-8"><Loader2 className="w-8 h-8 animate-spin" /></div> }
-          {!isGenerating && imageBlob && (
-            <div className='p-4 bg-muted/50 rounded-lg'>
-              <img src={URL.createObjectURL(imageBlob)} className="rounded-md w-full" />
-            </div>
-          )}
+          <div className="relative p-4 bg-muted/50 rounded-lg min-h-[200px] flex items-center justify-center">
+            {isGenerating && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              </div>
+            )}
+            {imageBlob && (
+              <img 
+                src={URL.createObjectURL(imageBlob)} 
+                alt="Note preview"
+                className="rounded-md w-full animate-fade-in" 
+              />
+            )}
+          </div>
 
           {/* Hidden export container */}
           <div className="fixed -left-[9999px] top-0">
             <div
               ref={exportRef}
-              className="p-6 rounded-xl w-[600px]"
+              className="p-6 w-[600px]"
               style={{
-                background: 'linear-gradient(135deg, hsl(210 20% 98%) 0%, hsl(210 30% 95%) 100%)',
+                background: 'linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--secondary)) 100%)',
               }}
             >
               <NoteCard
@@ -142,14 +150,14 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
             <Button
               onClick={handleDownload}
               disabled={isGenerating || !imageBlob}
-              className="flex-1 bg-primary hover:bg-twitter-blue-hover"
+              className="flex-1"
             >
               {isGenerating ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <Download className="w-4 h-4 mr-2" />
               )}
-              Download PNG
+              Download
             </Button>
             <Button
               onClick={handleCopy}
@@ -158,7 +166,7 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
               className="flex-1"
             >
               {copied ? (
-                <Check className="w-4 h-4 mr-2" />
+                <Check className="w-4 h-4 mr-2 text-green-500" />
               ) : (
                 <Copy className="w-4 h-4 mr-2" />
               )}
