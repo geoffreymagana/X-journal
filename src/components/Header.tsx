@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText, Bookmark } from 'lucide-react';
+import { FileText, Bookmark, MessageSquarePlus } from 'lucide-react';
 import type { Profile, Note } from '@/lib/types';
 import { SettingsDialog } from './SettingsDialog';
 import Link from 'next/link';
@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useNotes } from '@/hooks/use-notes';
 import { useProfile } from '@/hooks/use-profile';
+import { Button } from './ui/button';
 
 interface HeaderProps {
   profile: Profile;
@@ -51,7 +52,15 @@ export function Header({
             ))}
         </nav>
 
-        <div className="hidden md:flex flex-1 justify-end">
+        <div className="hidden md:flex flex-1 justify-end items-center gap-2">
+           <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+            >
+            <MessageSquarePlus className="h-5 w-5" />
+            <span className="sr-only">Topics</span>
+            </Button>
           <SettingsDialog
             profile={profile}
             onUpdateProfile={onUpdateProfile || updateProfile}

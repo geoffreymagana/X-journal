@@ -245,7 +245,7 @@ export function NoteCard({
             )}
             onClick={() => onToggleBookmark(note.id)}
           >
-            <Bookmark className="h-4 w-4" />
+            <Bookmark className="h-4 w-4" fill={note.bookmarked ? 'currentColor' : 'transparent'} />
           </Button>
           <Button
             variant="ghost"
