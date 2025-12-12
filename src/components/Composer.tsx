@@ -57,6 +57,23 @@ export function Composer({
     }
   };
 
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    let newText = e.target.value;
+
+    // Auto-capitalize first letter
+    if (newText.length === 1) {
+      newText = newText.charAt(0).toUpperCase();
+    }
+
+    // Auto-capitalize after a period
+    newText = newText.replace(/\.\s*(\w)/g, (match, p1) => `. ${p1.toUpperCase()}`);
+
+    // Auto-space after a comma
+    newText = newText.replace(/,(?!\s)/g, ', ');
+
+    setText(newText);
+  };
+
   const remaining = CHARACTER_LIMIT - text.length;
   const isOverLimit = remaining < 0;
   const isNearLimit = remaining <= 20 && remaining >= 0;
@@ -81,7 +98,7 @@ export function Composer({
           <textarea
             ref={textareaRef}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder="What's on your mind?"
             className="w-full bg-transparent text-card-foreground placeholder:text-muted-foreground resize-none outline-none text-lg leading-relaxed min-h-[80px]"
@@ -95,7 +112,7 @@ export function Composer({
                 className={cn(
                   'text-sm font-medium transition-colors',
                   isOverLimit && 'text-destructive',
-                  isNearLimit && 'text-foreground',
+                  isNearLimit && 'text-muted-foreground',
                   !isOverLimit && !isNearLimit && 'text-muted-foreground'
                 )}
               >
