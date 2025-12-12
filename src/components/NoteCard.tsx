@@ -31,13 +31,13 @@ const LinkifiedText = ({ text }: { text: string }) => {
   if (!text) return null;
   const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
   const topicRegex = /([#@])(\w+)/g;
-  
+
   const parts = text.split(topicRegex).filter(Boolean);
 
   return (
     <>
       {parts.map((part, i) => {
-        if (part.match(urlRegex)) {
+        if (part && part.match(urlRegex)) {
           const href = part.startsWith('www.') ? `https:// ${part}` : part;
           return (
             <a
@@ -52,13 +52,13 @@ const LinkifiedText = ({ text }: { text: string }) => {
             </a>
           );
         }
-        if (part.match(/^([#@])(\w+)$/)) {
-           const topic = part.substring(1);
-           return (
-              <Link key={i} href={`/topics/${topic}`} onClick={(e) => e.stopPropagation()}>
-               <span className="text-primary hover:underline">{part}</span>
-             </Link>
-           )
+        if (part && part.match(/^([#@])(\w+)$/)) {
+          const topic = part.substring(1);
+          return (
+            <Link key={i} href={`/topics/${topic}`} onClick={(e) => e.stopPropagation()}>
+              <span className="text-primary hover:underline">{part}</span>
+            </Link>
+          );
         }
         return part;
       })}
@@ -201,15 +201,22 @@ export function NoteCard({
       )}
 
       {note.mediaUrls && note.mediaUrls.length > 0 && (
-        <div className="mt-3" onClick={stopPropagation}>
-          <Image
-            src={note.mediaUrls[0]}
-            alt="Note media"
-            width={500}
-            height={500}
-            className="rounded-lg object-cover w-full h-auto border border-border"
-            data-ai-hint="note image"
-          />
+        <div className={cn(
+          "mt-3 grid gap-2",
+          note.mediaUrls.length > 1 ? "grid-cols-2" : "grid-cols-1",
+        )} onClick={stopPropagation}>
+          {note.mediaUrls.map((url) => (
+            <div key={url} className="relative">
+              <Image
+                src={url}
+                alt="Note media"
+                width={500}
+                height={500}
+                className="rounded-lg object-cover w-full h-auto border border-border aspect-square"
+                data-ai-hint="note image"
+              />
+            </div>
+          ))}
         </div>
       )}
 
@@ -336,3 +343,5 @@ export function NoteCard({
     </article>
   );
 }
+
+    

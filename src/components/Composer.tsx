@@ -90,40 +90,49 @@ export function Composer({
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let newText = e.target.value;
 
-    const isTyping = newText.length > text.length && newText.length - text.length <= 2;
+    const isTyping = newText.length > text.length;
+    const isPasting = newText.length - text.length > 1;
 
-    if (isTyping) {
-      // Auto-capitalize sentences
-      if (newText.length === 1 && !text) {
-        newText = newText.charAt(0).toUpperCase();
-      }
-      newText = newText.replace(/([.!?]\s+|^)(\w)/g, (match, p1, p2) => p1 + p2.toUpperCase());
-      
-      // Add space after punctuation
-      newText = newText.replace(/([.,])(?=[^\s])/g, '$1 ');
+    if (isTyping && !isPasting) {
+        // Auto-capitalize sentences
+        if (text.length === 0) {
+            newText = newText.charAt(0).toUpperCase() + newText.slice(1);
+        } else {
+            const lastChar = text.slice(-2);
+            if (['. ', '! ', '? '].includes(lastChar)) {
+                newText = text + newText.slice(text.length).charAt(0).toUpperCase() + newText.slice(text.length + 1);
+            }
+        }
+        
+        // Add space after punctuation
+        newText = newText.replace(/([.,])(?=[^\s])/g, '$1 ');
     }
     setText(newText);
   };
   
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files) return;
 
-    if (mediaUrls.length >= 10) {
+    if (mediaUrls.length + files.length > 10) {
       toast({ title: 'You can upload a maximum of 10 images.', variant: 'destructive' });
       return;
     }
 
-    if (file.size > 1024 * 1024 * 5) { // 5MB limit
-      toast({ title: 'Image must be less than 5MB', variant: 'destructive' });
-      return;
-    }
+    Array.from(files).forEach(file => {
+      if (file.size > 1024 * 1024 * 5) { // 5MB limit
+        toast({ title: `Image ${file.name} is larger than 5MB.`, variant: 'destructive' });
+        return;
+      }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setMediaUrls(prev => [...prev, event.target?.result as string]);
-    };
-    reader.readAsDataURL(file);
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          setMediaUrls(prev => [...prev, event.target?.result as string]);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
   };
   
   const removeImage = (urlToRemove: string) => {
@@ -223,6 +232,7 @@ export function Composer({
                 accept="image/*"
                 onChange={handleImageUpload}
                 className="hidden"
+                multiple
               />
                <Button
                 variant="ghost"
@@ -273,3 +283,5 @@ export function Composer({
     </div>
   );
 }
+
+    
