@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
@@ -109,9 +110,9 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
 
         <div className="space-y-4">
           {/* Preview Image */}
-          <div className="relative p-4 bg-muted/50 rounded-lg min-h-[200px] flex items-center justify-center">
+          <div className="p-4 bg-muted/50 rounded-lg min-h-[200px] flex items-center justify-center">
             {isGenerating && (
-              <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex items-center justify-center">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
               </div>
             )}

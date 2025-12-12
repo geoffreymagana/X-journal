@@ -70,12 +70,18 @@ export function Composer({
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let newText = e.target.value;
-    if (newText.length === 1 && !text) {
-      newText = newText.charAt(0).toUpperCase();
+
+    // Only apply auto-formatting if the change is small (i.e., not a paste)
+    const isTyping = Math.abs(newText.length - text.length) <= 2;
+
+    if (isTyping) {
+      if (newText.length === 1 && !text) {
+        newText = newText.charAt(0).toUpperCase();
+      }
+      newText = newText.replace(/\.\s*(\w)/g, (match, p1) => `. ${p1.toUpperCase()}`);
+      newText = newText.replace(/\.(?!\s|$)/g, '. ');
+      newText = newText.replace(/,(?!\s)/g, ', ');
     }
-    newText = newText.replace(/\.\s*(\w)/g, (match, p1) => `. ${p1.toUpperCase()}`);
-    newText = newText.replace(/\.(?!\s|$)/g, '. ');
-    newText = newText.replace(/,(?!\s)/g, ', ');
     setText(newText);
   };
   
