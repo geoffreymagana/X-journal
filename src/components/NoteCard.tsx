@@ -1,7 +1,7 @@
 
 'use client';
 
-import { format, formatDistanceToNowStrict } from 'date-fns';
+import { format, formatDistanceToNowStrict, addHours } from 'date-fns';
 import {
   MoreHorizontal,
   Share2,
@@ -117,7 +117,7 @@ export function NoteCard({
     onRepost &&
     onToggleBookmark;
     
-  const timeRemaining = note.isGhost ? `disappears in ${formatDistanceToNowStrict(new Date(note.createdAt), { addSuffix: false })}` : '';
+  const timeRemaining = note.isGhost ? `disappears in ${formatDistanceToNowStrict(addHours(new Date(note.createdAt), 24))}` : '';
 
 
   const mainCardContent = (
