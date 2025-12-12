@@ -9,7 +9,6 @@ import { Header } from '@/components/Header';
 import { Composer } from '@/components/Composer';
 import { Timeline } from '@/components/Timeline';
 import { ShareModal } from '@/components/ShareModal';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 
 export default function Home() {
   const {
@@ -34,7 +33,7 @@ export default function Home() {
 
   const onToggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
-  }
+  };
 
   if (!notesLoaded || !profileLoaded) {
     return (

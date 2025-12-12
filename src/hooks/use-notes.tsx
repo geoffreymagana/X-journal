@@ -1,24 +1,10 @@
 'use client';
 
-import { createContext, useContext, ReactNode, useCallback } from 'react';
+import { useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import type { Note } from '@/lib/types';
 import { useLocalStorage } from './use-local-storage';
 import { useToast } from './use-toast';
-
-type NotesContextType = {
-  notes: Note[];
-  addNote: (text: string) => void;
-  updateNote: (id: string, text: string) => void;
-  deleteNote: (id: string) => void;
-  togglePin: (id: string) => void;
-  importNotes: (notes: Note[]) => void;
-  clearAllNotes: () => void;
-  exportNotes: () => void;
-  isLoaded: boolean;
-};
-
-const NotesContext = createContext<NotesContextType | undefined>(undefined);
 
 export function useNotes() {
   const [notes, setNotes, isLoaded] = useLocalStorage<Note[]>('microjournal-notes', []);
