@@ -37,7 +37,7 @@ export default function TopicsPage() {
           <div className="space-y-2">
             {sortedTopics.map(topic => (
               <Link href={`/topics/${topic}`} key={topic}>
-                <div className="bg-card p-6 rounded-lg card-shadow hover:card-shadow-hover transition-shadow flex items-center gap-3">
+                <div className="bg-card px-6 py-4 rounded-lg card-shadow hover:card-shadow-hover transition-shadow flex items-center gap-3">
                   <Hash className="w-5 h-5 text-muted-foreground" />
                   <span className="font-medium text-card-foreground">{topic}</span>
                 </div>
