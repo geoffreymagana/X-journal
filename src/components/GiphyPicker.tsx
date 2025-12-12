@@ -58,13 +58,15 @@ export function GiphyPicker({ children, onSelectGif }: GiphyPickerProps) {
 
   useEffect(() => {
     const handler = setTimeout(() => {
-      fetchGifs(searchQuery);
+      if (isOpen) {
+        fetchGifs(searchQuery);
+      }
     }, 500); // Debounce search
 
     return () => {
       clearTimeout(handler);
     };
-  }, [searchQuery, fetchGifs]);
+  }, [searchQuery, fetchGifs, isOpen]);
 
   const handleSelect = (gif: any) => {
     const url = gif.images.fixed_width.url;
