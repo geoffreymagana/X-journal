@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import { Download, Loader2 } from 'lucide-react';
 import type { Note } from '@/lib/types';
-import { useProfile } from '@/hooks/use-profile';
+import { useProfile } from '@/hooks/use-profile.tsx';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

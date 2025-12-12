@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { ThemeProvider } from 'next-themes';
-import { ProfileProvider } from '@/hooks/use-profile';
-import { NotesProvider } from '@/hooks/use-notes';
+import { ProfileProvider } from '@/hooks/use-profile.tsx';
+import { NotesProvider } from '@/hooks/use-notes.tsx';
 import { Toaster } from '@/components/ui/toaster';
 
 export function Providers({ children }: { children: ReactNode }) {

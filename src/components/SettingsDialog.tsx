@@ -27,8 +27,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useProfile } from '@/hooks/use-profile';
-import { useNotes } from '@/hooks/use-notes';
+import { useProfile } from '@/hooks/use-profile.tsx';
+import { useNotes } from '@/hooks/use-notes.tsx';
 import { useToast } from '@/hooks/use-toast';
 import { ThemeToggle } from './ThemeToggle';
 import type { Note } from '@/lib/types';

@@ -6,8 +6,8 @@ import { formatDistanceToNow, parseISO } from 'date-fns';
 import { Pin, PinOff, Share2, Pencil, Trash2, MoreHorizontal } from 'lucide-react';
 
 import type { Note } from '@/lib/types';
-import { useProfile } from '@/hooks/use-profile';
-import { useNotes } from '@/hooks/use-notes';
+import { useProfile } from '@/hooks/use-profile.tsx';
+import { useNotes } from '@/hooks/use-notes.tsx';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { Button } from './ui/button';

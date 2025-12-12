@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useProfile } from '@/hooks/use-profile';
-import { useNotes } from '@/hooks/use-notes';
+import { useProfile } from '@/hooks/use-profile.tsx';
+import { useNotes } from '@/hooks/use-notes.tsx';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
