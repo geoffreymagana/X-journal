@@ -9,6 +9,7 @@ export type Note = {
   repostOfId?: string;
   bookmarked?: boolean;
   topics?: string[];
+  isGhost?: boolean;
 };
 
 export const CHARACTER_LIMIT = 280;

@@ -28,7 +28,8 @@ import Link from 'next/link';
 const LinkifiedText = ({ text }: { text: string }) => {
   const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
   const topicRegex = /([#@])(\w+)/g;
-  const parts = text.split(new RegExp(`(${urlRegex.source}|${topicRegex.source})`, 'g'));
+  const combinedRegex = new RegExp(`(${urlRegex.source})|(${topicRegex.source})`, 'g');
+  const parts = text.split(combinedRegex);
 
   return (
     <>
@@ -289,6 +290,7 @@ export function NoteCard({
     <article
       className={cn(
         'bg-card transition-all duration-200',
+        note.isGhost && 'border-dashed border-2 border-muted-foreground text-muted-foreground',
         !isEmbedded && 'rounded-lg p-4',
         !isExportMode && !isEmbedded && 'card-shadow hover:card-shadow-hover',
         isExportMode && 'export-shadow',

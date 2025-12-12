@@ -43,7 +43,7 @@ export function useNotes() {
   }
 
 
-  const addNote = useCallback((text: string, mediaUrl?: string, repostOfId?: string) => {
+  const addNote = useCallback((text: string, mediaUrl?: string, repostOfId?: string, isGhost?: boolean) => {
     const newNote: Note = {
       id: uuidv4(),
       text,
@@ -53,6 +53,7 @@ export function useNotes() {
       repostOfId,
       bookmarked: false,
       topics: extractTopics(text),
+      isGhost,
     };
     setNotes(prevNotes => [newNote, ...prevNotes]);
   }, [setNotes]);

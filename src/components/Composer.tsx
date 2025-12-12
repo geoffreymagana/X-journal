@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Send, Image as ImageIcon, X } from 'lucide-react';
+import { Send, Image as ImageIcon, X, Ghost } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ const CHARACTER_LIMIT = 280;
 
 interface ComposerProps {
   profile: Profile;
-  onSubmit: (text: string, mediaUrl?: string, repostOfId?: string) => void;
+  onSubmit: (text: string, mediaUrl?: string, repostOfId?: string, isGhost?: boolean) => void;
   initialText?: string;
   initialMediaUrl?: string;
   isEditing?: boolean;
@@ -36,6 +36,7 @@ export function Composer({
 }: ComposerProps) {
   const [text, setText] = useState(initialText);
   const [mediaUrl, setMediaUrl] = useState(initialMediaUrl);
+  const [isGhost, setIsGhost] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -60,10 +61,11 @@ export function Composer({
 
   const handleSubmit = () => {
     if ((text.trim() || mediaUrl || repostOf) && text.length <= CHARACTER_LIMIT) {
-      onSubmit(text, mediaUrl, repostOf?.id);
+      onSubmit(text, mediaUrl, repostOf?.id, isGhost);
       if (!isEditing) {
         setText('');
         setMediaUrl('');
+        setIsGhost(false);
         onCancelRepost?.();
       }
     }
@@ -120,7 +122,7 @@ export function Composer({
   const isNearLimit = remaining <= 20 && remaining >= 0;
 
   return (
-    <div className="bg-card rounded-lg p-4 card-shadow">
+    <div className={cn("bg-card rounded-lg p-4 card-shadow transition-all", isGhost && "border-dashed border-2 border-muted-foreground")}>
       <div className="flex gap-3">
         <Avatar className="w-12 h-12 text-base">
           {profile.avatarUrl ? (
@@ -142,7 +144,7 @@ export function Composer({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder="What's on your mind?"
-            className="w-full bg-transparent text-card-foreground placeholder:text-muted-foreground resize-none outline-none text-lg leading-relaxed min-h-[80px]"
+            className={cn("w-full bg-transparent text-card-foreground placeholder:text-muted-foreground resize-none outline-none text-lg leading-relaxed min-h-[80px]", isGhost && "text-muted-foreground")}
             rows={1}
             autoFocus={isEditing || !!repostOf}
           />
@@ -204,6 +206,14 @@ export function Composer({
                 onChange={handleImageUpload}
                 className="hidden"
               />
+               <Button
+                variant="ghost"
+                size="icon"
+                className={cn("text-muted-foreground h-8 w-8", isGhost && "text-primary bg-primary/10")}
+                onClick={() => setIsGhost(!isGhost)}
+              >
+                <Ghost className="w-5 h-5" />
+              </Button>
 
               <span
                 className={cn(
