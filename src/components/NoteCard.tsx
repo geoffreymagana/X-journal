@@ -16,6 +16,35 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import Image from 'next/image';
 
+const LinkifiedText = ({ text }: { text: string }) => {
+  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
+  const parts = text.split(urlRegex);
+
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (part.match(urlRegex)) {
+          const href = part.startsWith('www.') ? `https:// ${part}` : part;
+          return (
+            <a
+              key={i}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {part}
+            </a>
+          );
+        }
+        return part;
+      })}
+    </>
+  );
+};
+
+
 interface NoteCardProps {
   note: Note;
   profile: Profile;
@@ -127,7 +156,7 @@ export function NoteCard({
 
           {note.text && (
             <p className="mt-2 text-card-foreground leading-relaxed whitespace-pre-wrap break-words">
-              {note.text}
+              <LinkifiedText text={note.text} />
             </p>
           )}
 
