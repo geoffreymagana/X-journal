@@ -9,7 +9,7 @@ import {
   PinOff,
   Pencil,
   Repeat,
-  BookMarked,
+  Bookmark,
 } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -136,7 +136,7 @@ export function NoteCard({
               onClick={stopPropagation}
             >
               <DropdownMenuItem onClick={() => onToggleBookmark(note.id)}>
-                <BookMarked className="mr-2 h-4 w-4" />
+                <Bookmark className="mr-2 h-4 w-4" />
                 {note.bookmarked ? 'Unbookmark' : 'Bookmark'}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onShare(note)}>
@@ -245,7 +245,7 @@ export function NoteCard({
             )}
             onClick={() => onToggleBookmark(note.id)}
           >
-            <BookMarked className="h-4 w-4" />
+            <Bookmark className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"

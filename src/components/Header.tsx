@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText, BookMarked } from 'lucide-react';
+import { FileText, Bookmark } from 'lucide-react';
 import type { Profile, Note } from '@/lib/types';
 import { SettingsDialog } from './SettingsDialog';
 import Link from 'next/link';
@@ -31,28 +31,27 @@ export function Header({
 
   const navItems = [
     { href: '/', label: 'Home', icon: FileText },
-    { href: '/bookmarks', label: 'Bookmarks', icon: BookMarked },
+    { href: '/bookmarks', label: 'Bookmarks', icon: Bookmark },
   ];
   return (
     <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border">
       <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <FileText className="w-4 h-4 text-primary-foreground" />
-            </div>
-            <h1 className="text-lg font-semibold text-foreground">X Journal</h1>
+        <div className="flex items-center gap-2 flex-1">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <FileText className="w-4 h-4 text-primary-foreground" />
           </div>
-          <nav className="hidden md:flex items-center gap-4">
+          <h1 className="text-lg font-semibold text-foreground">X Journal</h1>
+        </div>
+
+        <nav className="hidden md:flex items-center justify-center gap-4">
             {navItems.map(item => (
                 <Link key={item.href} href={item.href} className={cn("text-sm font-medium transition-colors", pathname === item.href ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
                     {item.label}
                 </Link>
             ))}
-          </nav>
-        </div>
+        </nav>
 
-        <div className="hidden md:block">
+        <div className="hidden md:flex flex-1 justify-end">
           <SettingsDialog
             profile={profile}
             onUpdateProfile={onUpdateProfile || updateProfile}

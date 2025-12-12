@@ -5,7 +5,7 @@ import { useProfile } from '@/hooks/use-profile.tsx';
 import { Timeline } from '@/components/Timeline';
 import { Header } from '@/components/Header';
 import { useMemo } from 'react';
-import { BookMarked } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import { FAB } from '@/components/FAB';
 
 export default function BookmarksPage() {
@@ -44,7 +44,7 @@ export default function BookmarksPage() {
         ) : (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-              <BookMarked className="w-8 h-8 text-muted-foreground" />
+              <Bookmark className="w-8 h-8 text-muted-foreground" />
             </div>
             <h3 className="text-lg font-medium text-foreground mb-1">No bookmarks yet</h3>
             <p className="text-muted-foreground text-sm max-w-xs">

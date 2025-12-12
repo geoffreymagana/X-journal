@@ -1,6 +1,6 @@
 'use client';
 
-import { Home, BookMarked, Settings } from 'lucide-react';
+import { Home, Bookmark, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -17,7 +17,7 @@ export function BottomNav() {
 
   const navItems = [
     { href: '/', icon: Home, label: 'Home' },
-    { href: '/bookmarks', icon: BookMarked, label: 'Bookmarks' },
+    { href: '/bookmarks', icon: Bookmark, label: 'Bookmarks' },
   ];
 
   return (
