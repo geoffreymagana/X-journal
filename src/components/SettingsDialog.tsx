@@ -1,35 +1,28 @@
 'use client';
 
-import { useRef } from 'react';
-import { Cog, Upload, Download, Trash2, X } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Settings, Upload, Trash2, Download, FileUp, Moon, Sun, Cog } from 'lucide-react';
+import type { Profile, Note } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
-  DialogDescription,
   DialogClose,
+  DialogFooter
 } from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { ThemeToggle } from './ThemeToggle';
-import type { Note, Profile } from '@/lib/types';
+import { useTheme } from 'next-themes';
+import { Avatar, AvatarFallback } from './ui/avatar';
+import Image from 'next/image';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
+
 
 interface SettingsDialogProps {
   profile: Profile;
@@ -46,21 +39,42 @@ export function SettingsDialog({
   onImportNotes,
   onClearNotes,
 }: SettingsDialogProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const { theme, setTheme } = useTheme();
 
-  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 1024 * 1024) {
+      toast({ title: 'Image must be less than 1MB', variant: 'destructive' });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      onUpdateProfile(p => ({ ...p, avatarUrl: event.target?.result as string }));
+      toast({ title: 'Avatar updated!' });
+    };
+    reader.readAsDataURL(file);
+  };
+  
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = (event) => {
       try {
-        const content = e.target?.result;
+        const content = event.target?.result;
         if (typeof content === 'string') {
           const importedData = JSON.parse(content);
           if (Array.isArray(importedData)) {
             onImportNotes(importedData as Note[]);
+            toast({ title: "Notes imported successfully!" });
           } else {
              toast({ title: "Import failed", description: "JSON file is not an array of notes.", variant: "destructive" });
           }
@@ -71,75 +85,189 @@ export function SettingsDialog({
     };
     reader.readAsText(file);
   };
+
+  const handleClear = () => {
+    onClearNotes();
+    toast({ title: 'All notes cleared', variant: "destructive" });
+  };
   
+  const onToggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  };
+
   return (
-    <Dialog>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+        >
           <Cog className="h-5 w-5" />
           <span className="sr-only">Settings</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-headline">Settings</DialogTitle>
-          <DialogDescription>
-            Customize your profile and manage your notes.
-          </DialogDescription>
+          <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-6 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="displayName" className="text-right">Display Name</Label>
-            <Input id="displayName" value={profile.displayName} onChange={(e) => onUpdateProfile(p => ({ ...p, displayName: e.target.value }))} className="col-span-3" />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="username" className="text-right">Username</Label>
-            <Input id="username" value={profile.username} onChange={(e) => onUpdateProfile(p => ({ ...p, username: e.target.value }))} className="col-span-3" />
-          </div>
-          <div className="flex items-center space-x-2 justify-between rounded-lg border p-4">
-            <div className="space-y-0.5">
-              <Label htmlFor="verified-switch">Verified Badge</Label>
-              <p className="text-xs text-muted-foreground">Show a verified badge next to your name.</p>
+
+        <div className="space-y-6 py-4">
+          {/* Profile Section */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium text-foreground">Profile</h3>
+
+            <div className="flex items-center gap-4">
+              <Avatar className="w-24 h-24 text-2xl">
+                <Image
+                    src={profile.avatarUrl}
+                    alt={profile.displayName}
+                    width={96}
+                    height={96}
+                    className="rounded-full"
+                    data-ai-hint="profile avatar"
+                  />
+                <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <div className="space-y-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload Avatar
+                </Button>
+                {profile.avatarUrl && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onUpdateProfile(p => ({...p, avatarUrl: ''}))}
+                    className="text-muted-foreground"
+                  >
+                    Remove
+                  </Button>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+              </div>
             </div>
-            <Switch id="verified-switch" checked={profile.verified} onCheckedChange={(checked) => onUpdateProfile(p => ({ ...p, verified: checked }))} />
-          </div>
-          <div className="flex items-center space-x-2 justify-between rounded-lg border p-4">
-            <div className="space-y-0.5">
-              <Label>Theme</Label>
-              <p className="text-xs text-muted-foreground">Select your preferred color theme.</p>
+
+            <div className="grid gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="displayName">Display Name</Label>
+                <Input
+                  id="displayName"
+                  value={profile.displayName}
+                  onChange={(e) => onUpdateProfile(p => ({ ...p, displayName: e.target.value }))}
+                  placeholder="Your name"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <div className="flex">
+                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm">
+                    @
+                  </span>
+                  <Input
+                    id="username"
+                    value={profile.username}
+                    onChange={(e) =>
+                      onUpdateProfile(p => ({ ...p, username: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') }))
+                    }
+                    placeholder="username"
+                    className="rounded-l-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="verified">Verified Badge</Label>
+                  <p className="text-xs text-muted-foreground">Show blue checkmark</p>
+                </div>
+                <Switch
+                  id="verified"
+                  checked={profile.verified}
+                  onCheckedChange={(checked) => onUpdateProfile(p => ({...p, verified: checked }))}
+                />
+              </div>
             </div>
-            <ThemeToggle />
           </div>
-          <div className="space-y-2 rounded-lg border p-4">
-            <Label>Data Management</Label>
+
+          <Separator />
+
+          {/* Appearance */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium text-foreground">Appearance</h3>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {theme === 'light' ? (
+                  <Sun className="w-4 h-4 text-muted-foreground" />
+                ) : (
+                  <Moon className="w-4 h-4 text-muted-foreground" />
+                )}
+                <span className="text-sm">Dark Mode</span>
+              </div>
+              <Switch checked={theme === 'dark'} onCheckedChange={onToggleTheme} />
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Data */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium text-foreground">Data</h3>
+
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="mr-2 h-4 w-4" /> Import JSON
-              </Button>
-              <input type="file" ref={fileInputRef} onChange={handleFileImport} accept=".json" className="hidden" />
               <Button variant="outline" size="sm" onClick={onExportNotes}>
-                <Download className="mr-2 h-4 w-4" /> Export JSON
+                <Download className="w-4 h-4 mr-2" />
+                Export Notes
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => importInputRef.current?.click()}
+              >
+                <FileUp className="w-4 h-4 mr-2" />
+                Import Notes
+              </Button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleImport}
+                className="hidden"
+              />
             </div>
-          </div>
-           <div className="space-y-2 rounded-lg border border-destructive/50 p-4">
-             <Label className="text-destructive">Danger Zone</Label>
+            
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm" >
-                  <Trash2 className="mr-2 h-4 w-4" /> Clear All Notes
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Clear All Notes
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                   <AlertDialogDescription>
                     This action cannot be undone. This will permanently delete all your notes.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={onClearNotes}>Continue</AlertDialogAction>
+                  <AlertDialogAction onClick={handleClear}>Delete</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>

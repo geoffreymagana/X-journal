@@ -1,39 +1,72 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { cn } from '@/lib/utils';
+import { useState, useRef, useEffect } from 'react';
+import { Send } from 'lucide-react';
 import type { Profile } from '@/lib/types';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
-const CHAR_LIMIT = 280;
+const CHARACTER_LIMIT = 280;
 
 interface ComposerProps {
   profile: Profile;
   onSubmit: (text: string) => void;
+  initialText?: string;
+  isEditing?: boolean;
+  onCancel?: () => void;
 }
 
-export function Composer({ profile, onSubmit }: ComposerProps) {
-  const [text, setText] = useState('');
+export function Composer({
+  profile,
+  onSubmit,
+  initialText = '',
+  isEditing = false,
+  onCancel,
+}: ComposerProps) {
+  const [text, setText] = useState(initialText);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (text.trim()) {
+  useEffect(() => {
+    setText(initialText);
+  }, [initialText]);
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [text]);
+
+  const handleSubmit = () => {
+    if (text.trim() && text.length <= CHARACTER_LIMIT) {
       onSubmit(text);
-      setText('');
+      if (!isEditing) {
+        setText('');
+      }
     }
   };
 
-  const charCount = text.length;
-  const progress = (charCount / CHAR_LIMIT) * 100;
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      handleSubmit();
+    }
+    if (e.key === 'Escape' && onCancel) {
+      onCancel();
+    }
+  };
+
+  const remaining = CHARACTER_LIMIT - text.length;
+  const isOverLimit = remaining < 0;
+  const isNearLimit = remaining <= 20 && remaining >= 0;
 
   return (
-    <div className="p-4 border border-border rounded-lg bg-card card-shadow">
-      <form onSubmit={handleSubmit} className="flex items-start space-x-4">
-        <Avatar className="h-12 w-12">
-            <Image
+    <div className="bg-card rounded-lg p-4 card-shadow">
+      <div className="flex gap-3">
+        <Avatar className="w-12 h-12 text-base">
+           <Image
                 src={profile.avatarUrl}
                 alt={profile.displayName}
                 width={48}
@@ -43,50 +76,60 @@ export function Composer({ profile, onSubmit }: ComposerProps) {
               />
           <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
         </Avatar>
-        <div className="flex-1">
-          <Textarea
+
+        <div className="flex-1 min-w-0">
+          <textarea
+            ref={textareaRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="What's happening?"
-            className="w-full resize-none border-0 p-0 shadow-none focus-visible:ring-0 text-lg"
-            rows={3}
+            onKeyDown={handleKeyDown}
+            placeholder="What's on your mind?"
+            className="w-full bg-transparent text-card-foreground placeholder:text-muted-foreground resize-none outline-none text-lg leading-relaxed min-h-[80px]"
+            rows={1}
+            autoFocus={isEditing}
           />
-          <div className="mt-4 flex items-center justify-between">
-            <div className="relative h-5 w-5">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 20 20">
-                <circle
-                  className="text-muted"
-                  strokeWidth="2"
-                  stroke="currentColor"
-                  fill="transparent"
-                  r="8"
-                  cx="10"
-                  cy="10"
-                />
-                <circle
-                  className={progress > 100 ? 'text-destructive' : 'text-primary'}
-                  strokeWidth="2"
-                  strokeDasharray={`${progress * 2 * Math.PI * 8 / 100}, ${2 * Math.PI * 8}`}
-                  stroke="currentColor"
-                  fill="transparent"
-                  r="8"
-                  cx="10"
-                  cy="10"
-                />
-              </svg>
-              {progress > 80 && (
-                <span className={`absolute inset-0 flex items-center justify-center text-xs font-bold ${progress > 100 ? 'text-destructive' : 'text-muted-foreground'}`}>
-                    {CHAR_LIMIT - charCount}
-                </span>
+
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
+            <div className="flex items-center gap-2">
+              <span
+                className={cn(
+                  'text-sm font-medium transition-colors',
+                  isOverLimit && 'text-destructive',
+                  isNearLimit && 'text-amber-500',
+                  !isOverLimit && !isNearLimit && 'text-muted-foreground'
                 )}
+              >
+                {remaining}
+              </span>
+              {isOverLimit && (
+                <span className="text-xs text-destructive">Too long!</span>
+              )}
             </div>
 
-            <Button type="submit" disabled={!text.trim() || charCount > CHAR_LIMIT} className="rounded-full font-bold btn-hover-lift">
-              Post
-            </Button>
+            <div className="flex gap-2">
+              {isEditing && onCancel && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onCancel}
+                  className="text-muted-foreground"
+                >
+                  Cancel
+                </Button>
+              )}
+              <Button
+                onClick={handleSubmit}
+                disabled={!text.trim() || isOverLimit}
+                size="sm"
+                className="bg-primary hover:bg-twitter-blue-hover text-primary-foreground rounded-full px-4 btn-hover-lift"
+              >
+                <Send className="w-4 h-4 mr-2" />
+                {isEditing ? 'Save' : 'Post'}
+              </Button>
+            </div>
           </div>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

@@ -1,60 +1,54 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
-import { formatDistanceToNow, parseISO } from 'date-fns';
-import { Pin, PinOff, Share2, Pencil, Trash2, MoreHorizontal } from 'lucide-react';
-
+import { format } from 'date-fns';
+import { MoreHorizontal, Share2, Trash2, Pin, PinOff, Pencil } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { VerifiedBadge } from './VerifiedBadge';
-import { Button } from './ui/button';
+import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from './ui/avatar';
+import Image from 'next/image';
 
 interface NoteCardProps {
   note: Note;
   profile: Profile;
   onDelete: (id: string) => void;
   onTogglePin: (id: string) => void;
-  onUpdate: (id: string, text: string) => void;
+  onEdit: (id: string) => void;
   onShare: (note: Note) => void;
+  isExportMode?: boolean;
 }
 
-export function NoteCard({ note, profile, onDelete, onTogglePin, onUpdate, onShare }: NoteCardProps) {
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  
-  const timestamp = formatDistanceToNow(parseISO(note.createdAt), { addSuffix: true });
-  const formattedTimestamp = new Date(note.createdAt).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }) + ' · ' + new Date(note.createdAt).toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  });
+export function NoteCard({
+  note,
+  profile,
+  onDelete,
+  onTogglePin,
+  onEdit,
+  onShare,
+  isExportMode = false,
+}: NoteCardProps) {
+  const formattedDate = format(new Date(note.createdAt), "MMM d, yyyy · HH:mm");
 
   return (
-    <>
-      <div className="flex space-x-4 p-4 border-b border-border bg-card last:border-b-0 hover:bg-secondary/50 transition-colors duration-200">
-        <Avatar className="h-12 w-12">
-            <Image
+    <article
+      className={cn(
+        'bg-card rounded-lg p-4 transition-all duration-200',
+        !isExportMode && 'card-shadow hover:card-shadow-hover',
+        isExportMode && 'export-shadow',
+        note.pinned && !isExportMode && 'ring-2 ring-primary/20'
+      )}
+    >
+      <div className="flex gap-3">
+        <Avatar className="w-12 h-12 text-base">
+           <Image
                 src={profile.avatarUrl}
                 alt={profile.displayName}
                 width={48}
@@ -64,58 +58,83 @@ export function NoteCard({ note, profile, onDelete, onTogglePin, onUpdate, onSha
               />
           <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
         </Avatar>
-        <div className="flex-1">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="font-bold font-headline hover:underline">{profile.displayName}</span>
-              {profile.verified && <VerifiedBadge />}
-              <span className="text-muted-foreground">@{profile.username}</span>
-              <span className="text-muted-foreground">·</span>
-              <span className="text-muted-foreground hover:underline" title={formattedTimestamp}>{timestamp}</span>
-              {note.pinned && <Pin className="h-4 w-4 text-muted-foreground ml-2" />}
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 min-w-0 flex-wrap">
+              <span className="font-semibold text-card-foreground truncate">
+                {profile.displayName}
+              </span>
+              {profile.verified && <VerifiedBadge className="flex-shrink-0" />}
+              <span className="text-muted-foreground text-sm truncate">
+                @{profile.username}
+              </span>
+              <span className="text-muted-foreground text-sm">·</span>
+              <time className="text-muted-foreground text-sm whitespace-nowrap">
+                {formattedDate}
+              </time>
+              {note.pinned && !isExportMode && (
+                <Pin className="w-3 h-3 text-primary ml-1 flex-shrink-0" />
+              )}
             </div>
-            
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => onTogglePin(note.id)}>
-                  {note.pinned ? <PinOff className="mr-2 h-4 w-4" /> : <Pin className="mr-2 h-4 w-4" />}
-                  <span>{note.pinned ? 'Unpin' : 'Pin'}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onShare(note)}>
-                  <Share2 className="mr-2 h-4 w-4" />
-                  <span>Share</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive focus:text-destructive">
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  <span>Delete</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+
+            {!isExportMode && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-secondary"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                    <span className="sr-only">Open menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem onClick={() => onShare(note)}>
+                    <Share2 className="mr-2 h-4 w-4" />
+                    Share
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onEdit(note.id)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onTogglePin(note.id)}>
+                    {note.pinned ? (
+                      <>
+                        <PinOff className="mr-2 h-4 w-4" />
+                        Unpin
+                      </>
+                    ) : (
+                      <>
+                        <Pin className="mr-2 h-4 w-4" />
+                        Pin
+                      </>
+                    )}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => onDelete(note.id)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
-          <p className="whitespace-pre-wrap text-base mt-1">{note.text}</p>
+
+          <p className="mt-2 text-card-foreground leading-relaxed whitespace-pre-wrap break-words">
+            {note.text}
+          </p>
+
+          {note.editedAt && !isExportMode && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Edited {format(new Date(note.editedAt), "MMM d, yyyy · HH:mm")}
+            </p>
+          )}
         </div>
       </div>
-
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your note.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => onDelete(note.id)}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+    </article>
   );
 }

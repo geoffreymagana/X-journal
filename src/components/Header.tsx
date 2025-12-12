@@ -1,8 +1,8 @@
 'use client';
 
-import { NotebookText } from 'lucide-react';
+import { FileText } from 'lucide-react';
+import type { Profile, Note } from '@/lib/types';
 import { SettingsDialog } from './SettingsDialog';
-import type { Profile } from '@/lib/types';
 
 interface HeaderProps {
   profile: Profile;
@@ -20,12 +20,15 @@ export function Header({
   onClearNotes,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
-      <div className="container flex h-16 items-center justify-between max-w-xl px-4 mx-auto">
+    <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border">
+      <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <NotebookText className="h-6 w-6 text-primary" />
-          <h1 className="text-xl font-bold font-headline">MicroJournal</h1>
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <FileText className="w-4 h-4 text-primary-foreground" />
+          </div>
+          <h1 className="text-lg font-semibold text-foreground">MicroJournal</h1>
         </div>
+
         <SettingsDialog
           profile={profile}
           onUpdateProfile={onUpdateProfile}
@@ -34,7 +37,6 @@ export function Header({
           onClearNotes={onClearNotes}
         />
       </div>
-      <div className="w-full border-b border-border" />
     </header>
   );
 }

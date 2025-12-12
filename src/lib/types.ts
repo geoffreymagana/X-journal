@@ -6,9 +6,18 @@ export type Note = {
   pinned?: boolean;
 };
 
+export const CHARACTER_LIMIT = 280;
+
 export type Profile = {
   displayName: string;
   username: string; // without '@'
   verified: boolean;
   avatarUrl: string;
+};
+
+export const DEFAULT_PROFILE: Profile = {
+  displayName: 'Anonymous',
+  username: 'anonymous',
+  verified: false,
+  avatarUrl: '',
 };

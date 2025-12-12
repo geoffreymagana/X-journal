@@ -1,163 +1,171 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
-import html2canvas from 'html2canvas';
-import { Download, Loader2 } from 'lucide-react';
+import { useRef, useState, useEffect } from 'react';
+import { Download, Copy, Check, Loader2 } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
+import { NoteCard } from './NoteCard';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { VerifiedBadge } from './VerifiedBadge';
-import Image from 'next/image';
-import { useTheme } from 'next-themes';
+import html2canvas from 'html2canvas';
 
 interface ShareModalProps {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
   note: Note | null;
   profile: Profile;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
 }
 
-const NoteCardForExport = ({ note, profile, theme }: { note: Note, profile: Profile, theme: string | undefined }) => {
-  if (!note) return null;
-  
-  const formattedTimestamp = new Date(note.createdAt).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }) + ' · ' + new Date(note.createdAt).toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  });
-
-  return (
-    <div className={`w-[600px] p-12 ${theme === 'dark' ? 'dark bg-background' : 'bg-card'}`}>
-        <div className="flex space-x-6">
-          <div className="flex-shrink-0">
-             <Image
-                src={profile.avatarUrl}
-                alt={profile.displayName}
-                width={96}
-                height={96}
-                className="rounded-full"
-                data-ai-hint="profile avatar"
-              />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-3xl font-bold font-headline">{profile.displayName}</span>
-              {profile.verified && <VerifiedBadge className="h-8 w-8" />}
-            </div>
-            <span className="text-2xl text-muted-foreground">@{profile.username}</span>
-          </div>
-        </div>
-        <p className="whitespace-pre-wrap text-4xl mt-6 leading-tight">{note.text}</p>
-        <p className="text-2xl text-muted-foreground mt-8">{formattedTimestamp}</p>
-    </div>
-  );
-};
-
-
-export function ShareModal({ isOpen, onOpenChange, note, profile }: ShareModalProps) {
-  const { toast } = useToast();
+export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalProps) {
   const exportRef = useRef<HTMLDivElement>(null);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const { theme } = useTheme();
+  const [imageBlob, setImageBlob] = useState<Blob | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
 
-  const generateImage = useCallback(async () => {
-    if (!exportRef.current || isGenerating || !note) return;
+  useEffect(() => {
+    if (isOpen && note && exportRef.current) {
+      generateImage();
+    }
+    return () => {
+      setImageBlob(null);
+      setCopied(false);
+    };
+  }, [isOpen, note]);
+
+  const generateImage = async () => {
+    if (!exportRef.current) return;
+
     setIsGenerating(true);
-    setPreviewImage(null);
-    
-    // Allow time for component to render with correct theme
-    await new Promise(resolve => setTimeout(resolve, 50));
-
     try {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
       const canvas = await html2canvas(exportRef.current, {
         scale: 2,
+        backgroundColor: null,
         useCORS: true,
-        backgroundColor: theme === 'dark' ? 'hsl(222.2 84% 4.9%)' : 'hsl(0 0% 100%)',
+        allowTaint: true,
+        logging: false,
       });
-      setPreviewImage(canvas.toDataURL('image/png'));
+
+      canvas.toBlob((blob) => {
+        if (blob) {
+          setImageBlob(blob);
+        }
+        setIsGenerating(false);
+      }, 'image/png', 1.0);
     } catch (error) {
-      console.error('Error generating image:', error);
-      toast({
-        title: 'Error Generating Image',
-        description: 'Could not generate the note screenshot. Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
+      console.error('Failed to generate image:', error);
+      toast({ title: 'Failed to generate image', variant: 'destructive' });
       setIsGenerating(false);
     }
-  }, [isGenerating, toast, theme, note]);
-  
-  useEffect(() => {
-    if(isOpen) {
-        generateImage();
-    }
-  }, [isOpen, generateImage]);
+  };
 
   const handleDownload = () => {
-    if (!previewImage || !note) return;
-    const link = document.createElement('a');
-    link.href = previewImage;
-    link.download = `microjournal-note-${note.id}.png`;
-    link.click();
+    if (!imageBlob || !note) return;
+
+    const url = URL.createObjectURL(imageBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `note-${note.id.slice(0, 8)}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
     toast({ title: 'Image downloaded!' });
   };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="font-headline">Share Note</DialogTitle>
-          <DialogDescription>
-            Preview your shareable image. Click download to save it.
-          </DialogDescription>
-        </DialogHeader>
-        
-        <div className="fixed -left-[9999px] top-0">
-          <div ref={exportRef}>
-            {note && <NoteCardForExport note={note} profile={profile} theme={theme} />}
-          </div>
-        </div>
+  const handleCopy = async () => {
+    if (!imageBlob) return;
 
-        <div className="my-4 p-4 bg-muted/50 rounded-lg flex items-center justify-center min-h-[300px]">
-          {isGenerating && (
-            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin" />
-              <p>Generating preview...</p>
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/png': imageBlob,
+        }),
+      ]);
+      setCopied(true);
+      toast({ title: 'Copied to clipboard!' });
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy:', error);
+      toast({ title: 'Failed to copy image', variant: 'destructive'});
+    }
+  };
+
+  if (!note) return null;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onOpenChange(false)}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Share Note</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Preview Image */}
+          {isGenerating && <div className="flex items-center justify-center p-8"><Loader2 className="w-8 h-8 animate-spin" /></div> }
+          {!isGenerating && imageBlob && (
+            <div className='p-4 bg-muted/50 rounded-lg'>
+              <img src={URL.createObjectURL(imageBlob)} className="rounded-md w-full" />
             </div>
           )}
-          {previewImage && (
-            <img
-              src={previewImage}
-              alt="Note preview"
-              className="max-w-full h-auto rounded-md shadow-lg"
-            />
-          )}
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleDownload} disabled={isGenerating || !previewImage}>
-            {isGenerating ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="mr-2 h-4 w-4" />
-            )}
-            Download
-          </Button>
-        </DialogFooter>
+          {/* Hidden export container */}
+          <div className="fixed -left-[9999px] top-0">
+            <div
+              ref={exportRef}
+              className="p-6 rounded-xl w-[600px]"
+              style={{
+                background: 'linear-gradient(135deg, hsl(210 20% 98%) 0%, hsl(210 30% 95%) 100%)',
+              }}
+            >
+              <NoteCard
+                note={note}
+                profile={profile}
+                onDelete={() => {}}
+                onTogglePin={() => {}}
+                onEdit={() => {}}
+                onShare={() => {}}
+                isExportMode
+              />
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex gap-3 pt-2">
+            <Button
+              onClick={handleDownload}
+              disabled={isGenerating || !imageBlob}
+              className="flex-1 bg-primary hover:bg-twitter-blue-hover"
+            >
+              {isGenerating ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
+              Download PNG
+            </Button>
+            <Button
+              onClick={handleCopy}
+              disabled={isGenerating || !imageBlob}
+              variant="outline"
+              className="flex-1"
+            >
+              {copied ? (
+                <Check className="w-4 h-4 mr-2" />
+              ) : (
+                <Copy className="w-4 h-4 mr-2" />
+              )}
+              {copied ? 'Copied!' : 'Copy Image'}
+            </Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
