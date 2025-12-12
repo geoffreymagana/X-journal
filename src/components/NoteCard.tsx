@@ -178,19 +178,19 @@ export function NoteCard({
 
       {canPerformActions && (
         <div className="flex justify-between items-center mt-4 -ml-2" onClick={stopPropagation}>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-green-500 hover:bg-green-500/10" onClick={() => onRepost(note)}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-green-500/80 hover:bg-green-500/10" onClick={() => onRepost(note)}>
             <Repeat className="h-4 w-4 mr-2" />
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10" onClick={() => onEdit(note.id)}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-500/80 hover:bg-blue-500/10" onClick={() => onEdit(note.id)}>
             <Pencil className="h-4 w-4 mr-2" />
           </Button>
-          <Button variant="ghost" size="sm" className={cn("text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10", note.pinned && "text-yellow-500")} onClick={() => onTogglePin(note.id)}>
+          <Button variant="ghost" size="sm" className={cn("text-muted-foreground hover:text-yellow-500/80 hover:bg-yellow-500/10", note.pinned && "text-yellow-500")} onClick={() => onTogglePin(note.id)}>
             {note.pinned ? <PinOff className="h-4 w-4 mr-2" /> : <Pin className="h-4 w-4 mr-2" />}
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary hover:bg-primary/10" onClick={() => onShare(note)}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary/80 hover:bg-primary/10" onClick={() => onShare(note)}>
             <Share2 className="h-4 w-4 mr-2" />
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={() => onDelete(note.id)}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive/80 hover:bg-destructive/10" onClick={() => onDelete(note.id)}>
             <Trash2 className="h-4 w-4 mr-2" />
           </Button>
         </div>

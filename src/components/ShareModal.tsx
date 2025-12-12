@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { Download, Copy, Check, Loader2 } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { NoteCard } from './NoteCard';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import html2canvas from 'html2canvas';
+import { useNotes } from '@/hooks/use-notes';
 
 interface ShareModalProps {
   note: Note | null;
@@ -22,21 +23,34 @@ interface ShareModalProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
+// We add repostedNote to the Note type for rendering purposes.
+type RenderableNote = Note & { repostedNote?: Note };
+
 export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalProps) {
   const exportRef = useRef<HTMLDivElement>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const { notes } = useNotes();
+
+  const noteToRender = useMemo(() => {
+    if (!note) return null;
+    if (note.repostOfId) {
+      const repostedNote = notes.find((n) => n.id === note.repostOfId);
+      return { ...note, repostedNote };
+    }
+    return note;
+  }, [note, notes]);
 
   useEffect(() => {
-    if (isOpen && note) {
+    if (isOpen && noteToRender) {
       // Reset state when modal opens
       setImageBlob(null);
       setCopied(false);
       generateImage();
     }
-  }, [isOpen, note]);
+  }, [isOpen, noteToRender]);
 
   const generateImage = async () => {
     if (!exportRef.current) return;
@@ -99,7 +113,7 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
     }
   };
 
-  if (!note) return null;
+  if (!noteToRender) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -135,12 +149,8 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
               }}
             >
               <NoteCard
-                note={note}
+                note={noteToRender}
                 profile={profile}
-                onDelete={() => {}}
-                onTogglePin={() => {}}
-                onEdit={() => {}}
-                onShare={() => {}}
                 isExportMode
               />
             </div>
