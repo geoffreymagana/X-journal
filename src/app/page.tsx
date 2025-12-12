@@ -1,19 +1,78 @@
 'use client';
 
+import { useState } from 'react';
+import type { Note } from '@/lib/types';
+import { useNotes } from '@/hooks/use-notes.tsx';
+import { useProfile } from '@/hooks/use-profile.tsx';
+import { useTheme } from 'next-themes';
 import { Header } from '@/components/Header';
-import { NoteComposer } from '@/components/NoteComposer';
-import { NoteList } from '@/components/NoteList';
+import { Composer } from '@/components/Composer';
+import { Timeline } from '@/components/Timeline';
+import { ShareModal } from '@/components/ShareModal';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 export default function Home() {
+  const {
+    notes,
+    addNote,
+    updateNote,
+    deleteNote,
+    togglePin,
+    clearAllNotes,
+    exportNotes,
+    importNotes,
+    isLoaded: notesLoaded,
+  } = useNotes();
+  const { profile, setProfile: updateProfile, isLoaded: profileLoaded } = useProfile();
+  const { theme, setTheme } = useTheme();
+
+  const [shareNote, setShareNote] = useState<Note | null>(null);
+
+  const handleShare = (note: Note) => {
+    setShareNote(note);
+  };
+
+  const onToggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  }
+
+  if (!notesLoaded || !profileLoaded) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col items-center w-full min-h-screen">
-      <Header />
-      <main className="w-full max-w-2xl px-4 py-6">
-        <div className="w-full border-x border-b border-border">
-          <NoteComposer />
-          <NoteList />
-        </div>
+    <div className="min-h-screen bg-background">
+      <Header
+        profile={profile}
+        onUpdateProfile={updateProfile}
+        onExportNotes={exportNotes}
+        onImportNotes={importNotes}
+        onClearNotes={clearAllNotes}
+      />
+
+      <main className="max-w-xl mx-auto px-4 py-6 space-y-6">
+        <Composer profile={profile} onSubmit={addNote} />
+
+        <Timeline
+          notes={notes}
+          profile={profile}
+          onDelete={deleteNote}
+          onTogglePin={togglePin}
+          onUpdate={updateNote}
+          onShare={handleShare}
+        />
       </main>
+
+      <ShareModal
+        note={shareNote}
+        profile={profile}
+        isOpen={!!shareNote}
+        onOpenChange={(isOpen) => !isOpen && setShareNote(null)}
+      />
     </div>
   );
 }

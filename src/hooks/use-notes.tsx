@@ -14,12 +14,14 @@ type NotesContextType = {
   togglePin: (id: string) => void;
   importNotes: (notes: Note[]) => void;
   clearAllNotes: () => void;
+  exportNotes: () => void;
+  isLoaded: boolean;
 };
 
 const NotesContext = createContext<NotesContextType | undefined>(undefined);
 
-export function NotesProvider({ children }: { children: ReactNode }) {
-  const [notes, setNotes] = useLocalStorage<Note[]>('microjournal-notes', []);
+export function useNotes() {
+  const [notes, setNotes, isLoaded] = useLocalStorage<Note[]>('microjournal-notes', []);
   const { toast } = useToast();
 
   const addNote = useCallback((text: string) => {
@@ -55,7 +57,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   }, [setNotes]);
 
   const importNotes = useCallback((newNotes: Note[]) => {
-    // A simple validation for imported notes
     if (Array.isArray(newNotes) && newNotes.every(n => n.id && n.text && n.createdAt)) {
       setNotes(newNotes);
       toast({ title: "Notes imported successfully!" });
@@ -68,18 +69,15 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     setNotes([]);
     toast({ title: "All notes cleared", variant: "destructive" });
   }, [setNotes, toast]);
-  
-  return (
-    <NotesContext.Provider value={{ notes, addNote, updateNote, deleteNote, togglePin, importNotes, clearAllNotes }}>
-      {children}
-    </NotesContext.Provider>
-  );
-}
 
-export function useNotes() {
-  const context = useContext(NotesContext);
-  if (context === undefined) {
-    throw new Error('useNotes must be used within a NotesProvider');
-  }
-  return context;
+  const exportNotes = useCallback(() => {
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(notes, null, 2))}`;
+    const link = document.createElement('a');
+    link.href = jsonString;
+    link.download = 'microjournal-notes.json';
+    link.click();
+    toast({ title: 'Notes exported!' });
+  }, [notes, toast]);
+  
+  return { notes, addNote, updateNote, deleteNote, togglePin, importNotes, clearAllNotes, exportNotes, isLoaded };
 }

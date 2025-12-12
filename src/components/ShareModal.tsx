@@ -3,8 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import { Download, Loader2 } from 'lucide-react';
-import type { Note } from '@/lib/types';
-import { useProfile } from '@/hooks/use-profile.tsx';
+import type { Note, Profile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,14 +16,18 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { VerifiedBadge } from './VerifiedBadge';
 import Image from 'next/image';
+import { useTheme } from 'next-themes';
 
 interface ShareModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  note: Note;
+  note: Note | null;
+  profile: Profile;
 }
 
-const NoteCardForExport = ({ note, profile, theme }: { note: Note, profile: ReturnType<typeof useProfile>['profile'], theme: string | undefined }) => {
+const NoteCardForExport = ({ note, profile, theme }: { note: Note, profile: Profile, theme: string | undefined }) => {
+  if (!note) return null;
+  
   const formattedTimestamp = new Date(note.createdAt).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -63,23 +66,15 @@ const NoteCardForExport = ({ note, profile, theme }: { note: Note, profile: Retu
 };
 
 
-export function ShareModal({ isOpen, onOpenChange, note }: ShareModalProps) {
-  const { profile } = useProfile();
+export function ShareModal({ isOpen, onOpenChange, note, profile }: ShareModalProps) {
   const { toast } = useToast();
   const exportRef = useRef<HTMLDivElement>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [theme, setTheme] = useState<string | undefined>('light');
-
-  useEffect(() => {
-    // Detect theme for screenshot
-    if (typeof window !== 'undefined') {
-      setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-    }
-  }, [isOpen]);
+  const { theme } = useTheme();
 
   const generateImage = useCallback(async () => {
-    if (!exportRef.current || isGenerating) return;
+    if (!exportRef.current || isGenerating || !note) return;
     setIsGenerating(true);
     setPreviewImage(null);
     
@@ -90,7 +85,7 @@ export function ShareModal({ isOpen, onOpenChange, note }: ShareModalProps) {
       const canvas = await html2canvas(exportRef.current, {
         scale: 2,
         useCORS: true,
-        backgroundColor: theme === 'dark' ? 'hsl(240 6% 10%)' : 'hsl(0 0% 100%)',
+        backgroundColor: theme === 'dark' ? 'hsl(222.2 84% 4.9%)' : 'hsl(0 0% 100%)',
       });
       setPreviewImage(canvas.toDataURL('image/png'));
     } catch (error) {
@@ -103,7 +98,7 @@ export function ShareModal({ isOpen, onOpenChange, note }: ShareModalProps) {
     } finally {
       setIsGenerating(false);
     }
-  }, [isGenerating, toast, theme]);
+  }, [isGenerating, toast, theme, note]);
   
   useEffect(() => {
     if(isOpen) {
@@ -112,7 +107,7 @@ export function ShareModal({ isOpen, onOpenChange, note }: ShareModalProps) {
   }, [isOpen, generateImage]);
 
   const handleDownload = () => {
-    if (!previewImage) return;
+    if (!previewImage || !note) return;
     const link = document.createElement('a');
     link.href = previewImage;
     link.download = `microjournal-note-${note.id}.png`;
@@ -132,7 +127,7 @@ export function ShareModal({ isOpen, onOpenChange, note }: ShareModalProps) {
         
         <div className="fixed -left-[9999px] top-0">
           <div ref={exportRef}>
-            <NoteCardForExport note={note} profile={profile} theme={theme} />
+            {note && <NoteCardForExport note={note} profile={profile} theme={theme} />}
           </div>
         </div>
 

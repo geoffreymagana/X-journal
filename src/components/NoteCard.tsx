@@ -5,10 +5,8 @@ import Image from 'next/image';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { Pin, PinOff, Share2, Pencil, Trash2, MoreHorizontal } from 'lucide-react';
 
-import type { Note } from '@/lib/types';
-import { useProfile } from '@/hooks/use-profile.tsx';
-import { useNotes } from '@/hooks/use-notes.tsx';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import type { Note, Profile } from '@/lib/types';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { Button } from './ui/button';
 import {
@@ -28,18 +26,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ShareModal } from './ShareModal';
 
 interface NoteCardProps {
   note: Note;
+  profile: Profile;
+  onDelete: (id: string) => void;
+  onTogglePin: (id: string) => void;
+  onUpdate: (id: string, text: string) => void;
+  onShare: (note: Note) => void;
 }
 
-export function NoteCard({ note }: NoteCardProps) {
-  const { profile } = useProfile();
-  const { deleteNote, togglePin } = useNotes();
+export function NoteCard({ note, profile, onDelete, onTogglePin, onUpdate, onShare }: NoteCardProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-
+  
   const timestamp = formatDistanceToNow(parseISO(note.createdAt), { addSuffix: true });
   const formattedTimestamp = new Date(note.createdAt).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -53,7 +52,7 @@ export function NoteCard({ note }: NoteCardProps) {
 
   return (
     <>
-      <div className="flex space-x-4 p-4 border-b border-border bg-card hover:bg-secondary/50 transition-colors duration-200">
+      <div className="flex space-x-4 p-4 border-b border-border bg-card last:border-b-0 hover:bg-secondary/50 transition-colors duration-200">
         <Avatar className="h-12 w-12">
             <Image
                 src={profile.avatarUrl}
@@ -83,11 +82,11 @@ export function NoteCard({ note }: NoteCardProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => togglePin(note.id)}>
+                <DropdownMenuItem onClick={() => onTogglePin(note.id)}>
                   {note.pinned ? <PinOff className="mr-2 h-4 w-4" /> : <Pin className="mr-2 h-4 w-4" />}
                   <span>{note.pinned ? 'Unpin' : 'Pin'}</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsShareModalOpen(true)}>
+                <DropdownMenuItem onClick={() => onShare(note)}>
                   <Share2 className="mr-2 h-4 w-4" />
                   <span>Share</span>
                 </DropdownMenuItem>
@@ -113,16 +112,10 @@ export function NoteCard({ note }: NoteCardProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteNote(note.id)}>Delete</AlertDialogAction>
+            <AlertDialogAction onClick={() => onDelete(note.id)}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <ShareModal
-        isOpen={isShareModalOpen}
-        onOpenChange={setIsShareModalOpen}
-        note={note}
-      />
     </>
   );
 }

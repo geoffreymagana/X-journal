@@ -1,6 +1,5 @@
 'use client';
 
-import { createContext, useContext, ReactNode } from 'react';
 import type { Profile } from '@/lib/types';
 import { useLocalStorage } from './use-local-storage';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -14,27 +13,8 @@ const defaultProfile: Profile = {
   avatarUrl: defaultAvatar
 };
 
-type ProfileContextType = {
-  profile: Profile;
-  setProfile: (profile: Profile | ((p: Profile) => Profile)) => void;
-};
-
-const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
-
-export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useLocalStorage<Profile>('microjournal-profile', defaultProfile);
-
-  return (
-    <ProfileContext.Provider value={{ profile, setProfile }}>
-      {children}
-    </ProfileContext.Provider>
-  );
-}
-
 export function useProfile() {
-  const context = useContext(ProfileContext);
-  if (context === undefined) {
-    throw new Error('useProfile must be used within a ProfileProvider');
-  }
-  return context;
+  const [profile, setProfile, isLoaded] = useLocalStorage<Profile>('microjournal-profile', defaultProfile);
+
+  return { profile, setProfile, isLoaded };
 }

@@ -1,25 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import { useProfile } from '@/hooks/use-profile.tsx';
-import { useNotes } from '@/hooks/use-notes.tsx';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import type { Profile } from '@/lib/types';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 const CHAR_LIMIT = 280;
 
-export function NoteComposer() {
+interface ComposerProps {
+  profile: Profile;
+  onSubmit: (text: string) => void;
+}
+
+export function Composer({ profile, onSubmit }: ComposerProps) {
   const [text, setText] = useState('');
-  const { profile } = useProfile();
-  const { addNote } = useNotes();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (text.trim()) {
-      addNote(text);
+      onSubmit(text);
       setText('');
     }
   };
@@ -28,7 +30,7 @@ export function NoteComposer() {
   const progress = (charCount / CHAR_LIMIT) * 100;
 
   return (
-    <div className="p-4 border-b border-border bg-card">
+    <div className="p-4 border border-border rounded-lg bg-card card-shadow">
       <form onSubmit={handleSubmit} className="flex items-start space-x-4">
         <Avatar className="h-12 w-12">
             <Image
@@ -79,7 +81,7 @@ export function NoteComposer() {
                 )}
             </div>
 
-            <Button type="submit" disabled={!text.trim() || charCount > CHAR_LIMIT} className={cn("rounded-full font-bold", "btn-hover-lift")}>
+            <Button type="submit" disabled={!text.trim() || charCount > CHAR_LIMIT} className="rounded-full font-bold btn-hover-lift">
               Post
             </Button>
           </div>

@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react';
 
-export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
+export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void, boolean] {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [storedValue, setStoredValue] = useState<T>(initialValue);
+
   const readValue = useCallback((): T => {
     if (typeof window === 'undefined') {
       return initialValue;
@@ -17,7 +20,6 @@ export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T 
     }
   }, [initialValue, key]);
 
-  const [storedValue, setStoredValue] = useState<T>(initialValue);
 
   const setValue = (value: T | ((val: T) => T)) => {
     if (typeof window == 'undefined') {
@@ -37,7 +39,8 @@ export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T 
   
   useEffect(() => {
     setStoredValue(readValue());
-  }, [key]);
+    setIsLoaded(true);
+  }, [key, readValue]);
 
-  return [storedValue, setValue];
+  return [storedValue, setValue, isLoaded];
 }
