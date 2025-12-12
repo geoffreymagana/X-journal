@@ -7,6 +7,7 @@ import { NoteCard } from './NoteCard';
 import { Composer } from './Composer';
 import { FileText } from 'lucide-react';
 import { differenceInHours } from 'date-fns';
+import { useNotes } from '@/hooks/use-notes';
 
 interface TimelineProps {
   notes: Note[];
@@ -31,6 +32,7 @@ export function Timeline({
 }: TimelineProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
+  const { allTopics } = useNotes();
 
   useEffect(() => {
     // Update 'now' every minute to re-evaluate ghost notes without causing too many re-renders
@@ -104,6 +106,7 @@ export function Timeline({
               initialMediaUrls={note.mediaUrls}
               isEditing
               onCancel={() => setEditingId(null)}
+              allTopics={allTopics}
             />
           ) : (
             <NoteCard

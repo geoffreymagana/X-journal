@@ -29,6 +29,7 @@ export default function Home() {
     handleCancelRepost,
     setRepostNote,
     toggleBookmark,
+    allTopics,
   } = useNotes();
   const {
     profile,
@@ -60,6 +61,7 @@ export default function Home() {
           onSubmit={addNote}
           repostOf={repostNote ?? undefined}
           onCancelRepost={handleCancelRepost}
+          allTopics={allTopics}
         />
 
         <Timeline

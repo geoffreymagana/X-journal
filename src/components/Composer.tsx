@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { Send, Image as ImageIcon, X, Ghost } from 'lucide-react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { Send, Image as ImageIcon, X, Ghost, AtSign } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { NoteCard } from './NoteCard';
+import { Popover, PopoverContent, PopoverAnchor } from '@/components/ui/popover';
+import { ScrollArea } from './ui/scroll-area';
 
 const CHARACTER_LIMIT = 280;
 
@@ -22,6 +24,7 @@ interface ComposerProps {
   onCancel?: () => void;
   repostOf?: Note;
   onCancelRepost?: () => void;
+  allTopics?: string[];
 }
 
 export function Composer({
@@ -33,6 +36,7 @@ export function Composer({
   onCancel,
   repostOf,
   onCancelRepost,
+  allTopics = [],
 }: ComposerProps) {
   const [text, setText] = useState(initialText);
   const [mediaUrls, setMediaUrls] = useState<string[]>(initialMediaUrls);
@@ -40,6 +44,8 @@ export function Composer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const [topicQuery, setTopicQuery] = useState<string | null>(null);
 
   useEffect(() => {
     if (isEditing) {
@@ -68,6 +74,7 @@ export function Composer({
         setText('');
         setMediaUrls([]);
         setIsGhost(false);
+        setTopicQuery(null);
         onCancelRepost?.();
       }
     }
@@ -79,13 +86,30 @@ export function Composer({
       handleSubmit();
     }
     if (e.key === 'Escape') {
-      if (isEditing && onCancel) {
+      if (topicQuery !== null) {
+        setTopicQuery(null);
+      } else if (isEditing && onCancel) {
         onCancel();
       } else if (repostOf && onCancelRepost) {
         onCancelRepost();
       }
     }
   };
+
+  const checkForTopic = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const cursorPos = textarea.selectionStart;
+    const textBeforeCursor = textarea.value.substring(0, cursorPos);
+    const topicMatch = textBeforeCursor.match(/([#@])(\w+)$/);
+
+    if (topicMatch) {
+      setTopicQuery(topicMatch[2].toLowerCase());
+    } else {
+      setTopicQuery(null);
+    }
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let newText = e.target.value;
@@ -108,6 +132,33 @@ export function Composer({
         newText = newText.replace(/([.,])(?=[^\s])/g, '$1 ');
     }
     setText(newText);
+    checkForTopic();
+  };
+
+  const handleTopicSelect = (topic: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const cursorPos = textarea.selectionStart;
+    const textBeforeCursor = textarea.value.substring(0, cursorPos);
+    const topicMatch = textBeforeCursor.match(/([#@])(\w+)$/);
+    
+    if (topicMatch) {
+      const topicPrefix = topicMatch[1];
+      const query = topicMatch[2];
+      const newText = 
+        text.substring(0, cursorPos - query.length) +
+        topic +
+        text.substring(cursorPos);
+      setText(newText + ' ');
+      setTopicQuery(null);
+      
+      setTimeout(() => {
+        const newCursorPos = cursorPos - query.length + topic.length + 1;
+        textarea.focus();
+        textarea.setSelectionRange(newCursorPos, newCursorPos);
+      }, 0);
+    }
   };
   
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,6 +194,10 @@ export function Composer({
   const isOverLimit = remaining < 0;
   const isNearLimit = remaining <= 20 && remaining >= 0;
 
+  const filteredTopics = topicQuery
+    ? allTopics.filter(t => t.toLowerCase().includes(topicQuery))
+    : [];
+
   return (
     <div className={cn("bg-card rounded-lg p-4 card-shadow transition-all", isGhost && "border-dashed border-2 border-muted-foreground")}>
       <div className="flex gap-3">
@@ -160,16 +215,38 @@ export function Composer({
         </Avatar>
 
         <div className="flex-1 min-w-0">
-          <textarea
-            ref={textareaRef}
-            value={text}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            placeholder="What's on your mind?"
-            className={cn("w-full bg-transparent text-card-foreground placeholder:text-muted-foreground resize-none outline-none text-lg leading-relaxed min-h-[80px]", isGhost && "text-muted-foreground")}
-            rows={1}
-            autoFocus={isEditing || !!repostOf}
-          />
+          <Popover open={topicQuery !== null && filteredTopics.length > 0}>
+            <PopoverAnchor>
+              <textarea
+                ref={textareaRef}
+                value={text}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onClick={checkForTopic}
+                onKeyUp={(e) => ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && checkForTopic()}
+                placeholder="What's on your mind?"
+                className={cn("w-full bg-transparent text-card-foreground placeholder:text-muted-foreground resize-none outline-none text-lg leading-relaxed min-h-[80px]", isGhost && "text-muted-foreground")}
+                rows={1}
+                autoFocus={isEditing || !!repostOf}
+              />
+            </PopoverAnchor>
+            <PopoverContent className="w-64 p-1">
+              <ScrollArea className="max-h-48">
+                <div className="space-y-1">
+                  {filteredTopics.map(topic => (
+                    <button
+                      key={topic}
+                      onMouseDown={(e) => { e.preventDefault(); handleTopicSelect(topic); }}
+                      className="w-full text-left p-2 rounded-md hover:bg-accent text-sm flex items-center gap-2"
+                    >
+                      <AtSign className="w-4 h-4 text-muted-foreground"/>
+                      {topic}
+                    </button>
+                  ))}
+                </div>
+              </ScrollArea>
+            </PopoverContent>
+          </Popover>
 
           {mediaUrls.length > 0 && (
             <div className="mt-3 grid grid-cols-2 gap-2">
