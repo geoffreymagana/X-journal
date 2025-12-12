@@ -30,6 +30,7 @@ interface SettingsDialogProps {
   onExportNotes: () => void;
   onImportNotes: (notes: Note[]) => void;
   onClearNotes: () => void;
+  trigger?: React.ReactNode;
 }
 
 export function SettingsDialog({
@@ -38,6 +39,7 @@ export function SettingsDialog({
   onExportNotes,
   onImportNotes,
   onClearNotes,
+  trigger
 }: SettingsDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
@@ -98,14 +100,16 @@ export function SettingsDialog({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
-        >
-          <Cog className="h-5 w-5" />
-          <span className="sr-only">Settings</span>
-        </Button>
+        {trigger || (
+            <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+            >
+            <Cog className="h-5 w-5" />
+            <span className="sr-only">Settings</span>
+            </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-md p-0">
         <DialogHeader className="p-6 pb-0">

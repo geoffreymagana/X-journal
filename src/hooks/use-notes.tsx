@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import type { Note } from '@/lib/types';
 import { useLocalStorage } from './use-local-storage';
@@ -11,6 +10,24 @@ export function useNotes() {
   const [notes, setNotes, isLoaded] = useLocalStorage<Note[]>('microjournal-notes', []);
   const { toast } = useToast();
 
+  const [shareNote, setShareNote] = useState<Note | null>(null);
+  const [repostNote, setRepostNote] = useState<Note | null>(null);
+
+
+  const handleShare = (note: Note) => {
+    setShareNote(note);
+  };
+
+  const handleRepost = (note: Note) => {
+    setRepostNote(note);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  
+  const handleCancelRepost = () => {
+    setRepostNote(null);
+  }
+
+
   const addNote = useCallback((text: string, mediaUrl?: string, repostOfId?: string) => {
     const newNote: Note = {
       id: uuidv4(),
@@ -19,6 +36,7 @@ export function useNotes() {
       pinned: false,
       mediaUrl,
       repostOfId,
+      bookmarked: false,
     };
     setNotes(prevNotes => [newNote, ...prevNotes]);
   }, [setNotes]);
@@ -44,10 +62,22 @@ export function useNotes() {
       )
     );
   }, [setNotes]);
+  
+  const toggleBookmark = useCallback((id:string) => {
+    setNotes(prevNotes =>
+      prevNotes.map(note =>
+        note.id === id ? { ...note, bookmarked: !note.bookmarked } : note
+      )
+    );
+    const isBookmarked = notes.find(n => n.id === id)?.bookmarked;
+    toast({ title: isBookmarked ? "Bookmark removed" : "Note bookmarked" });
+  }, [setNotes, notes, toast]);
 
   const importNotes = useCallback((newNotes: Note[]) => {
     if (Array.isArray(newNotes) && newNotes.every(n => n.id && n.createdAt)) {
-      setNotes(newNotes);
+      // Add bookmarked property if it's missing
+      const sanitizedNotes = newNotes.map(n => ({...n, bookmarked: n.bookmarked || false}));
+      setNotes(sanitizedNotes);
       toast({ title: "Notes imported successfully!" });
     } else {
       toast({ title: "Import failed", description: "Invalid JSON file format.", variant: "destructive" });
@@ -68,5 +98,23 @@ export function useNotes() {
     toast({ title: 'Notes exported!' });
   }, [notes, toast]);
   
-  return { notes, addNote, updateNote, deleteNote, togglePin, importNotes, clearAllNotes, exportNotes, isLoaded };
+  return { 
+    notes, 
+    addNote, 
+    updateNote, 
+    deleteNote, 
+    togglePin, 
+    importNotes, 
+    clearAllNotes, 
+    exportNotes, 
+    isLoaded,
+    shareNote,
+    setShareNote,
+    handleShare,
+    repostNote,
+    setRepostNote,
+    handleRepost,
+    handleCancelRepost,
+    toggleBookmark,
+  };
 }

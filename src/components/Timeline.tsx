@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -15,6 +14,7 @@ interface TimelineProps {
   onUpdate: (id: string, text: string, mediaUrl?: string) => void;
   onShare: (note: Note) => void;
   onRepost: (note: Note) => void;
+  onToggleBookmark: (id: string) => void;
 }
 
 export function Timeline({
@@ -25,6 +25,7 @@ export function Timeline({
   onUpdate,
   onShare,
   onRepost,
+  onToggleBookmark,
 }: TimelineProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -97,6 +98,7 @@ export function Timeline({
               onEdit={handleEdit}
               onShare={onShare}
               onRepost={onRepost}
+              onToggleBookmark={onToggleBookmark}
             />
           )}
         </div>

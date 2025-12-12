@@ -1,8 +1,16 @@
-
 'use client';
 
 import { format } from 'date-fns';
-import { MoreHorizontal, Share2, Trash2, Pin, PinOff, Pencil, Repeat } from 'lucide-react';
+import {
+  MoreHorizontal,
+  Share2,
+  Trash2,
+  Pin,
+  PinOff,
+  Pencil,
+  Repeat,
+  BookMarked,
+} from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { VerifiedBadge } from './VerifiedBadge';
 import { cn } from '@/lib/utils';
@@ -55,6 +63,7 @@ interface NoteCardProps {
   onEdit?: (id: string) => void;
   onShare?: (note: Note) => void;
   onRepost?: (note: Note) => void;
+  onToggleBookmark?: (id: string) => void;
   isExportMode?: boolean;
   isEmbedded?: boolean;
 }
@@ -67,19 +76,31 @@ export function NoteCard({
   onEdit,
   onShare,
   onRepost,
+  onToggleBookmark,
   isExportMode = false,
   isEmbedded = false,
 }: NoteCardProps) {
-  const formattedDate = format(new Date(note.createdAt), "MMM d, yyyy · HH:mm");
+  const formattedDate = format(new Date(note.createdAt), 'MMM d, yyyy · HH:mm');
 
   const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 
-  const canPerformActions = !isExportMode && !isEmbedded && onDelete && onTogglePin && onEdit && onShare && onRepost;
+  const canPerformActions =
+    !isExportMode &&
+    !isEmbedded &&
+    onDelete &&
+    onTogglePin &&
+    onEdit &&
+    onShare &&
+    onRepost &&
+    onToggleBookmark;
 
   const mainCardContent = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 min-w-0 flex-wrap" onClick={stopPropagation}>
+        <div
+          className="flex items-center gap-1 min-w-0 flex-wrap"
+          onClick={stopPropagation}
+        >
           <span className="font-semibold text-card-foreground truncate">
             {profile.displayName}
           </span>
@@ -109,7 +130,15 @@ export function NoteCard({
                 <span className="sr-only">Open menu</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40" onClick={stopPropagation}>
+            <DropdownMenuContent
+              align="end"
+              className="w-40"
+              onClick={stopPropagation}
+            >
+              <DropdownMenuItem onClick={() => onToggleBookmark(note.id)}>
+                <BookMarked className="mr-2 h-4 w-4" />
+                {note.bookmarked ? 'Unbookmark' : 'Bookmark'}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onShare(note)}>
                 <Share2 className="mr-2 h-4 w-4" />
                 Share
@@ -167,42 +196,83 @@ export function NoteCard({
       )}
 
       {note.repostedNote && (
-        <div className="mt-3 border border-border rounded-lg" onClick={stopPropagation}>
-           <NoteCard 
-             note={note.repostedNote}
-             profile={profile}
-             isEmbedded
-           />
+        <div
+          className="mt-3 border border-border rounded-lg"
+          onClick={stopPropagation}
+        >
+          <NoteCard note={note.repostedNote} profile={profile} isEmbedded />
         </div>
       )}
 
       {canPerformActions && (
-        <div className="flex justify-between items-center mt-4 -ml-2" onClick={stopPropagation}>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-green-500/80 hover:bg-green-500/10" onClick={() => onRepost(note)}>
-            <Repeat className="h-4 w-4 mr-2" />
+        <div
+          className="flex justify-around items-center mt-4 -ml-2"
+          onClick={stopPropagation}
+        >
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-green-500/80 hover:bg-green-500/10"
+            onClick={() => onRepost(note)}
+          >
+            <Repeat className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-500/80 hover:bg-blue-500/10" onClick={() => onEdit(note.id)}>
-            <Pencil className="h-4 w-4 mr-2" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-blue-500/80 hover:bg-blue-500/10"
+            onClick={() => onEdit(note.id)}
+          >
+            <Pencil className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm" className={cn("text-muted-foreground hover:text-yellow-500/80 hover:bg-yellow-500/10", note.pinned && "text-yellow-500")} onClick={() => onTogglePin(note.id)}>
-            {note.pinned ? <PinOff className="h-4 w-4 mr-2" /> : <Pin className="h-4 w-4 mr-2" />}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              'text-muted-foreground hover:text-yellow-500/80 hover:bg-yellow-500/10',
+              note.pinned && 'text-yellow-500'
+            )}
+            onClick={() => onTogglePin(note.id)}
+          >
+            <Pin className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary/80 hover:bg-primary/10" onClick={() => onShare(note)}>
-            <Share2 className="h-4 w-4 mr-2" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              'text-muted-foreground hover:text-purple-500/80 hover:bg-purple-500/10',
+              note.bookmarked && 'text-purple-500'
+            )}
+            onClick={() => onToggleBookmark(note.id)}
+          >
+            <BookMarked className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive/80 hover:bg-destructive/10" onClick={() => onDelete(note.id)}>
-            <Trash2 className="h-4 w-4 mr-2" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-primary/80 hover:bg-primary/10"
+            onClick={() => onShare(note)}
+          >
+            <Share2 className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-destructive/80 hover:bg-destructive/10"
+            onClick={() => onDelete(note.id)}
+          >
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       )}
 
       {note.editedAt && !isExportMode && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Edited {format(new Date(note.editedAt), "MMM d, yyyy · HH:mm")}
+          Edited {format(new Date(note.editedAt), 'MMM d, yyyy · HH:mm')}
         </p>
       )}
     </>
-  )
+  );
 
   return (
     <article
@@ -216,28 +286,24 @@ export function NoteCard({
     >
       <div className="flex gap-3">
         {!isEmbedded && (
-            <Avatar className="w-12 h-12 text-base">
-                {profile.avatarUrl ? (
-                    <AvatarImage
-                    src={profile.avatarUrl}
-                    alt={profile.displayName}
-                    width={48}
-                    height={48}
-                    data-ai-hint="profile avatar"
-                    />
-                ) : null}
-                <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
-            </Avatar>
+          <Avatar className="w-12 h-12 text-base">
+            {profile.avatarUrl ? (
+              <AvatarImage
+                src={profile.avatarUrl}
+                alt={profile.displayName}
+                width={48}
+                height={48}
+                data-ai-hint="profile avatar"
+              />
+            ) : null}
+            <AvatarFallback>{profile.displayName.charAt(0)}</AvatarFallback>
+          </Avatar>
         )}
-        
+
         {isEmbedded ? (
-            <div className="p-3 w-full">
-                {mainCardContent}
-            </div>
+          <div className="p-3 w-full">{mainCardContent}</div>
         ) : (
-            <div className="flex-1 min-w-0">
-               {mainCardContent}
-            </div>
+          <div className="flex-1 min-w-0">{mainCardContent}</div>
         )}
       </div>
     </article>

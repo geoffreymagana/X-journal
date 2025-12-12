@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useRef, useState, useEffect, useMemo } from 'react';
+import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { Download, Copy, Check, Loader2 } from 'lucide-react';
 import type { Note, Profile } from '@/lib/types';
 import { NoteCard } from './NoteCard';
@@ -43,22 +42,14 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
     return note;
   }, [note, notes]);
 
-  useEffect(() => {
-    if (isOpen && noteToRender) {
-      // Reset state when modal opens
-      setImageBlob(null);
-      setCopied(false);
-      generateImage();
-    }
-  }, [isOpen, noteToRender]);
-
-  const generateImage = async () => {
+  const generateImage = useCallback(async () => {
     if (!exportRef.current) return;
+    if (!noteToRender) return;
 
     setIsGenerating(true);
     try {
-      // Short delay to ensure styles are applied
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      // Short delay to ensure styles and images are loaded
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
       const canvas = await html2canvas(exportRef.current, {
         scale: 2,
@@ -79,7 +70,18 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
       toast({ title: 'Failed to generate image', variant: 'destructive' });
       setIsGenerating(false);
     }
-  };
+  }, [noteToRender, toast]);
+
+
+  useEffect(() => {
+    if (isOpen) {
+      // Reset state when modal opens
+      setImageBlob(null);
+      setCopied(false);
+      generateImage();
+    }
+  }, [isOpen, generateImage]);
+
 
   const handleDownload = () => {
     if (!imageBlob || !note) return;
@@ -131,16 +133,16 @@ export function ShareModal({ note, profile, isOpen, onOpenChange }: ShareModalPr
               </div>
             )}
             {imageBlob && (
-              <img 
-                src={URL.createObjectURL(imageBlob)} 
+              <img
+                src={URL.createObjectURL(imageBlob)}
                 alt="Note preview"
-                className="rounded-md w-full animate-fade-in" 
+                className="rounded-md w-full animate-fade-in"
               />
             )}
           </div>
 
           {/* Hidden export container */}
-          <div className="fixed -left-[9999px] top-0">
+          <div className="fixed -left-[9999px] top-0 p-0 m-0">
             <div
               ref={exportRef}
               className="p-6 w-[600px]"

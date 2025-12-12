@@ -7,6 +7,7 @@ export type Note = {
   pinned?: boolean;
   mediaUrl?: string;
   repostOfId?: string;
+  bookmarked?: boolean;
 };
 
 export const CHARACTER_LIMIT = 280;

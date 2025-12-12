@@ -1,15 +1,14 @@
-
 'use client';
 
-import { useState } from 'react';
-import type { Note } from '@/lib/types';
+import { Composer } from '@/components/Composer';
+import { FAB } from '@/components/FAB';
+import { Header } from '@/components/Header';
+import { ShareModal } from '@/components/ShareModal';
+import { Timeline } from '@/components/Timeline';
 import { useNotes } from '@/hooks/use-notes.tsx';
 import { useProfile } from '@/hooks/use-profile.tsx';
-import { useTheme } from 'next-themes';
-import { Header } from '@/components/Header';
-import { Composer } from '@/components/Composer';
-import { Timeline } from '@/components/Timeline';
-import { ShareModal } from '@/components/ShareModal';
+import type { Note } from '@/lib/types';
+import { useState } from 'react';
 
 export default function Home() {
   const {
@@ -22,29 +21,20 @@ export default function Home() {
     exportNotes,
     importNotes,
     isLoaded: notesLoaded,
+    handleShare,
+    shareNote,
+    setShareNote,
+    repostNote,
+    handleRepost,
+    handleCancelRepost,
+    setRepostNote,
+    toggleBookmark,
   } = useNotes();
-  const { profile, setProfile: updateProfile, isLoaded: profileLoaded } = useProfile();
-  const { theme, setTheme } = useTheme();
-
-  const [shareNote, setShareNote] = useState<Note | null>(null);
-  const [repostNote, setRepostNote] = useState<Note | null>(null);
-
-  const handleShare = (note: Note) => {
-    setShareNote(note);
-  };
-
-  const handleRepost = (note: Note) => {
-    setRepostNote(note);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  
-  const handleCancelRepost = () => {
-    setRepostNote(null);
-  }
-
-  const onToggleTheme = () => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
-  };
+  const {
+    profile,
+    setProfile: updateProfile,
+    isLoaded: profileLoaded,
+  } = useProfile();
 
   if (!notesLoaded || !profileLoaded) {
     return (
@@ -55,7 +45,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header
         profile={profile}
         onUpdateProfile={updateProfile}
@@ -80,6 +70,7 @@ export default function Home() {
           onUpdate={updateNote}
           onShare={handleShare}
           onRepost={handleRepost}
+          onToggleBookmark={toggleBookmark}
         />
       </main>
 
@@ -89,6 +80,7 @@ export default function Home() {
         isOpen={!!shareNote}
         onOpenChange={(isOpen) => !isOpen && setShareNote(null)}
       />
+      <FAB />
     </div>
   );
 }
