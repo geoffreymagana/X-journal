@@ -13,8 +13,6 @@ interface GiphyPickerProps {
   onSelectGif: (url: string) => void;
 }
 
-const GIPHY_API_KEY = process.env.NEXT_PUBLIC_GIPHY_API_KEY;
-
 export function GiphyPicker({ children, onSelectGif }: GiphyPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -22,21 +20,23 @@ export function GiphyPicker({ children, onSelectGif }: GiphyPickerProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const fetchGifs = useCallback(async (query: string) => {
+    const GIPHY_API_KEY = process.env.NEXT_PUBLIC_GIPHY_API_KEY;
+
     if (!GIPHY_API_KEY || GIPHY_API_KEY === 'YOUR_GIPHY_API_KEY_HERE') {
-      console.error('Giphy API key is not set.');
+      console.error('Giphy API key is not set. Make sure NEXT_PUBLIC_GIPHY_API_KEY is in your .env.local file and the development server is restarted.');
       return;
     }
-    if (query.length < 2) {
+    if (query.length < 2 && query.length > 0) {
       setGifs([]);
       return;
     }
 
     setIsLoading(true);
     try {
-      const endpoint = query 
+      const endpoint = query
         ? `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_API_KEY}&q=${encodeURIComponent(query)}&limit=25&rating=g`
         : `https://api.giphy.com/v1/gifs/trending?api_key=${GIPHY_API_KEY}&limit=25&rating=g`;
-        
+
       const response = await fetch(endpoint);
       const data = await response.json();
       setGifs(data.data || []);
